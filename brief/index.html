@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRASAND — design brief</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f1117'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%23f0b429'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%235fd08a'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0f1117;
+    --panel:#171a23;
+    --panel2:#1d2130;
+    --ink:#dfe3ec;
+    --dim:#8c93a6;
+    --line:#2a2f3f;
+    --amber:#f0b429;
+    --green:#5fd08a;
+    --red:#ef6461;
+    --violet:#a78bfa;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:48px 24px 96px}
+  h1{
+    font-family:var(--mono); font-size:30px; line-height:1.2; letter-spacing:-.5px;
+    margin:0 0 8px; color:#fff;
+  }
+  .sub{color:var(--dim); font-family:var(--mono); font-size:13px; margin:0 0 40px; letter-spacing:.3px}
+  h2{
+    font-family:var(--mono); font-size:13px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--amber); margin:56px 0 18px; padding-bottom:8px; border-bottom:1px solid var(--line);
+  }
+  h3{font-size:18px; margin:0 0 6px; color:#fff}
+  p{margin:0 0 14px}
+  .lede{
+    font-size:18px; line-height:1.6; border-left:3px solid var(--amber);
+    padding:2px 0 2px 18px; margin:0 0 22px; color:#eef1f7;
+  }
+  .card{
+    background:var(--panel); border:1px solid var(--line); padding:22px 24px; margin:0 0 14px;
+    border-radius:3px;
+  }
+  .num{
+    font-family:var(--mono); font-size:12px; color:var(--bg); background:var(--amber);
+    padding:2px 7px; border-radius:2px; font-weight:700; margin-right:10px; vertical-align:2px;
+  }
+  .tag{
+    display:inline-block; font-family:var(--mono); font-size:10.5px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--dim); border:1px solid var(--line);
+    padding:2px 7px; border-radius:2px; margin:0 0 12px;
+  }
+  .why{color:var(--green)}
+  .hard{color:var(--red)}
+  .row{margin:12px 0 0; padding-top:12px; border-top:1px dashed var(--line); font-size:14.5px; color:#c6ccdb}
+  .row b{font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:2px}
+  .row b.why{color:var(--green)} .row b.hard{color:var(--red)}
+  .demo{
+    font-family:var(--mono); font-size:13px; line-height:1.7; background:var(--panel2);
+    border:1px solid var(--line); border-left:3px solid var(--violet);
+    padding:14px 16px; margin:14px 0; white-space:pre-wrap; color:#cbd2e3; border-radius:2px;
+  }
+  .demo .you{color:var(--amber)}
+  .demo .them{color:var(--green)}
+  .demo .note{color:var(--dim)}
+  ul{margin:0 0 14px; padding-left:20px} li{margin-bottom:7px}
+  .loop{display:grid; gap:8px; margin:0 0 18px}
+  .step{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--green); padding:12px 16px; border-radius:2px}
+  .step em{font-style:normal; font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; display:block}
+  .warn{background:#1e1518; border:1px solid #472a2e; border-left:3px solid var(--red); padding:18px 22px; border-radius:3px; margin:0 0 16px}
+  .pick{background:#141d19; border:1px solid #24463a; border-left:3px solid var(--green); padding:18px 22px; border-radius:3px; margin:16px 0}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media(max-width:640px){.cols{grid-template-columns:1fr}}
+  footer{margin-top:64px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:13.5px}
+  code{font-family:var(--mono); font-size:.9em; background:var(--panel2); padding:1px 5px; border-radius:2px; color:#e6c07b}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>TERRASAND</h1>
+<p class="sub">a 2D pixel sandbox where the interesting part is that you are not the one doing the work<br>design brief · built to argue with · Aug 2026<br><a href="../" style="color:#f0b429">← back</a> &nbsp;·&nbsp; <a href="../play/" style="color:#f0b429">play the prototype →</a></p>
+
+<h2>The one thing to get right</h2>
+
+<p class="lede">In Terraria, the fun is in your hands: you swing, you dig, you build. If you hand that to minions, you become a spectator and the game dies. So the fun has to move somewhere else — and the only place it can go is <strong>the gap between what you asked for and what actually happened.</strong></p>
+
+<p>That gap is the whole game. It's where the comedy lives, where the strategy lives, where the attachment to your little guys lives. Every mechanic below exists to widen that gap in interesting ways and then give you tools to close it.</p>
+
+<p>Two corollaries worth tattooing on the repo:</p>
+<ul>
+  <li><strong>A minion that always does exactly what you said is a robot arm, not a character.</strong> Perfect obedience is boring. Perfect obedience is a build menu with extra steps.</li>
+  <li><strong>A minion you can't ever get right is just a broken game.</strong> The player has to be able to earn precision — through better orders, better training, better trust.</li>
+</ul>
+
+<p>Get the dial between those two right and you have something nobody has quite made.</p>
+
+<h2>The core loop</h2>
+
+<div class="loop">
+  <div class="step"><em>Delve</em>You go down / out. You're the one taking risks, seeing new tiles, fighting the thing.</div>
+  <div class="step"><em>Discover</em>You find something: an ore seam, a flooded chamber, a nest. Knowledge is the loot.</div>
+  <div class="step"><em>Delegate</em>You come back and turn that knowledge into orders. "Mira, run the east tunnel to the seam. Torch it as you go."</div>
+  <div class="step"><em>Sleep</em>Time passes. The crew works. Things go right and wrong without you watching.</div>
+  <div class="step"><em>Read the morning</em>You wake up and read what happened — journals, a changed base, someone's gravestone. <strong>This is the money moment.</strong> Design everything else to make this moment good.</div>
+</div>
+
+<p>Notice that this loop makes <em>sleeping</em> — normally the most boring button in Terraria — the most anticipated one. That's a good sign.</p>
+
+<h2>Twelve mechanics worth stealing</h2>
+
+<div class="card">
+  <span class="tag">the single most important one</span>
+  <h3><span class="num">01</span>The Understanding Bubble</h3>
+  <p>Before a minion executes an order, it shows you — in plain words, in a speech bubble — what it <em>thinks</em> you asked for. You accept, tweak, or rephrase.</p>
+  <div class="demo"><span class="you">YOU:</span>  clear out the room below
+<span class="them">MIRA:</span> "Got it — remove every block in the chamber under the workshop. <span class="note">(including your chests? — y/n)</span>"
+<span class="you">YOU:</span>  not the chests
+<span class="them">MIRA:</span> "Right. Blocks and rubble only. Back by dark."</div>
+  <div class="row"><b class="why">Why it's fun</b>It converts frustration into negotiation. And it is stealth-teaching your kid to write precise instructions — the single most transferable skill in the entire project — without one second of it feeling like homework.</div>
+  <div class="row"><b class="hard">Hard part</b>Restating an order in natural-sounding English is real work. Start with sentence templates, not AI. Build this mechanic <em>first</em>; if it feels good, you have a game.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">02</span>Two grammars: Pings and Standing Orders</h3>
+  <p><strong>Pings</strong> are instant and physical — point at a tile and say <em>dig here</em>, <em>guard this</em>, <em>bring me that</em>. No menus, one click, always works. This is 90% of play.</p>
+  <p><strong>Standing Orders</strong> are the deep end — persistent rules a minion follows forever: <em>"Keep the shaft lit down to bedrock." "If you see copper, mine it. If you see a slime, run." "Never go below the water line."</em></p>
+  <div class="row"><b class="why">Why it's fun</b>A clean skill ramp with no tutorial. Your kid plays with Pings on day one and discovers Standing Orders on day nine, at which point he is writing conditional logic and calling it bossing people around. Standing Orders are a programming language wearing a hat.</div>
+  <div class="row"><b class="hard">Hard part</b>Keep the standing-order builder to a handful of composable blocks (<code>WHEN → DO → UNLESS</code>). The instant it needs a scroll bar you've built Dwarf Fortress.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">03</span>Traits instead of stats</h3>
+  <p>Minions don't have Mining 7 / Strength 4. They have <strong>traits that change how an order is carried out.</strong> Literal · Creative · Brave · Skittish · Greedy · Loyal · Lazy · Zealous · Superstitious · Curious.</p>
+  <ul>
+    <li>Tell a <strong>Literal</strong> minion "clear the room" and it clears the <em>room</em>, chests and all.</li>
+    <li>Tell a <strong>Creative</strong> one "build me a bridge" and you get an ugly, structurally questionable, entirely functional bridge out of whatever was nearby.</li>
+    <li>A <strong>Curious</strong> one sent to fetch ore comes back late, with the ore, and a story about a door.</li>
+  </ul>
+  <div class="row"><b class="why">Why it's fun</b>This is your comedy engine and your character engine in one system. It also makes crew selection a real decision: who do you send, and for what?</div>
+  <div class="row"><b class="hard">Hard part</b>Traits must be <em>readable</em> — the player has to be able to predict roughly what a Literal minion will do, or it just feels random and unfair.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">04</span>The Autonomy Dial</h3>
+  <p>Every minion has a three-position setting you control: <strong>Ask Me</strong> → <strong>Suggest</strong> → <strong>Just Do It</strong>. At the top setting they act on their own judgment: reroute around lava, chase the ore vein, decide the night is too dangerous and come home.</p>
+  <div class="row"><b class="why">Why it's fun</b>It's a genuine risk/reward dial the player controls, and it's the most honest thing in the game — it's exactly the trade every person makes with a capable assistant. More autonomy, more done, more surprises. Minions <em>earn</em> higher autonomy by succeeding, which makes promotion feel great.</div>
+  <div class="row"><b class="hard">Hard part</b>"Just Do It" needs to produce outcomes that are surprising but defensible. If autonomous minions routinely wreck the base, everyone plays on Ask Me forever and the mechanic is dead weight.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">05</span>Journals</h3>
+  <p>Each minion keeps a diary. You read it. It is written in their voice, colored by their traits.</p>
+  <div class="demo"><span class="note">— TOBIN, day 14 —</span>
+Boss said dig east. Dug east.
+Hit water at forty paces. Did not tell boss yet.
+Kell says there's something breathing down there.
+Kell says a lot of things.</div>
+  <div class="row"><b class="why">Why it's fun</b>It's the cheapest attachment mechanic in games and it is devastatingly effective — ask anyone who's played Hardspace or Slay the Princess. It's also almost entirely text, which means <strong>your 13-year-old can write content for the game on day one</strong> without touching code. Give him the trait-voice files.</div>
+  <div class="row"><b class="hard">Hard part</b>Templated prose gets repetitive fast. Budget a lot of variant lines per trait, and cut journal length hard — four lines beats twelve.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">06</span>What they know is a resource</h3>
+  <p>Fog of war is <em>per-minion</em>. A minion only knows tiles it has personally seen. So knowledge becomes an asset you manage: a minion who's spent forty days in the ice caves is objectively more valuable than a fresh one, and you feel it.</p>
+  <p>They report back — and their reports can be <strong>stale or wrong</strong>. "Big gold room to the east." There was. Before the nest moved in.</p>
+  <div class="row"><b class="why">Why it's fun</b>It makes <em>scouting</em> a real activity instead of a chore, and it gives the world the texture of rumor. Sending someone out purely to look around becomes a legitimate, tense strategic choice.</div>
+  <div class="row"><b class="hard">Hard part</b>Two map layers (truth vs. each minion's belief) is real engineering. Worth it, but don't build it in week one.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">07</span>Combat: stances, not clicking</h3>
+  <p>You don't micro the fight. Before it, you set <strong>rules of engagement</strong> per minion — Hold the line · Flank · Screen me · Break at half health · Never chase. During it, you get one or two <strong>shouts</strong> on a cooldown: <em>RALLY</em>, <em>FALL BACK</em>, <em>ON ME</em>.</p>
+  <div class="row"><b class="why">Why it's fun</b>Boss fights become a plan you wrote and then have to watch survive contact — which is a completely different and underused flavor of tension. And a shout that overrides everything at the right moment is one of the best feelings a game can give you.</div>
+  <div class="row"><b class="hard">Hard part</b>The player must be able to see <em>why</em> the crew did what it did, or losses feel like the game cheating. Show the reasoning in the moment: a tiny icon over a minion's head — <em>fear</em>, <em>obeying stance</em>, <em>out of arrows</em>.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">08</span>Ghost blueprints</h3>
+  <p>You don't place 400 blocks. You sketch a rough ghost outline — a room, a bridge, a wall — and the crew fills it in, choosing materials from what's on hand and making their own small calls about doors, supports, and decoration.</p>
+  <div class="row"><b class="why">Why it's fun</b>Building at the scale of <em>intent</em> rather than the scale of the block. And an Architect-trait minion with actual taste, who improves your design, is a delightful thing to discover. So is the one who doesn't.</div>
+  <div class="row"><b class="hard">Hard part</b>Players who love Terraria love placing blocks. Keep manual placement fully available — blueprints are for the boring 90%, not a replacement.</div>
+</div>
+
+<div class="card">
+  <span class="tag">where the stakes come from</span>
+  <h3><span class="num">09</span>Death, gravestones, and inheritance</h3>
+  <p>Minions die permanently. Their journal survives. A new recruit can <strong>read a dead minion's journal and inherit their map knowledge</strong> — the ore seams, the safe routes, the warning about the flooded shaft.</p>
+  <div class="row"><b class="why">Why it's fun</b>It makes loss mean something structural, not just numerical, and turns your base into a place with a history. The moment your kid reads a dead minion's last entry is the moment this stops being a toy and becomes a game he remembers.</div>
+  <div class="row"><b class="hard">Hard part</b>Tune it. Frequent permadeath plus a 13-year-old equals a rage-quit. Consider: death only on high autonomy, or only at night, or a "grievously wounded, out for ten days" state as the usual outcome with true death rare.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">10</span>They have opinions about your leadership</h3>
+  <p>Morale isn't a bar, it's <strong>gossip</strong>. Crew talk to each other about your orders. Send someone into a cave you knew was flooded and the others hear about it. Deliver on a promise and that gets around too.</p>
+  <p>A crew that trusts you takes bigger risks and interprets vague orders generously. A crew that doesn't goes literal, slow, and safe — which is a brutally elegant punishment, because <em>they're still technically obeying.</em></p>
+  <div class="row"><b class="why">Why it's fun</b>Malicious compliance as a game mechanic. There is nothing else like it, and it's genuinely funny.</div>
+  <div class="row"><b class="hard">Hard part</b>Needs to be legible. A small "standing" indicator and one gossip line a day is plenty — don't build a relationship matrix.</div>
+</div>
+
+<div class="card">
+  <h3><span class="num">11</span>Emergent jobs</h3>
+  <p>Nobody picks a class. A minion who's mined 2,000 tiles <em>becomes</em> a Miner — new sprite details, faster work, and unlocks miner-specific standing orders. Traits plus history determine what someone turns into.</p>
+  <div class="row"><b class="why">Why it's fun</b>Progression you caused by accident, which is always more satisfying than progression you selected from a menu. Also gives every minion a distinct silhouette earned through play.</div>
+  <div class="row"><b class="hard">Hard part</b>Needs enough sprite variation to read at a glance. Budget art time.</div>
+</div>
+
+<div class="card">
+  <span class="tag">the endgame</span>
+  <h3><span class="num">12</span>The Wish</h3>
+  <p>Late game, a fully-trusted veteran can be given a goal instead of a task. <em>"Make the north island safe." "Get us rich." "Find out what's under the lake."</em> They go away for a long time, make a multi-step plan, and come back having done something you didn't specify.</p>
+  <div class="row"><b class="why">Why it's fun</b>It's the actual power fantasy the entire game has been building toward, and it lands emotionally because you know exactly who you're sending and what they're like. Also a perfect place for one dramatic misinterpretation as a story beat.</div>
+  <div class="row"><b class="hard">Hard part</b>This is the most expensive thing on the list. Design it, don't build it, until everything else works.</div>
+</div>
+
+<h2>Three ways to package it</h2>
+
+<div class="cols">
+  <div class="card">
+    <span class="tag">framing a</span>
+    <h3>The Colony Below</h3>
+    <p>A surface camp and one endless shaft going down. Day/night cycle. You delve; the crew holds the fort, hauls, builds, defends. Open-ended, Terraria-shaped.</p>
+    <p style="color:var(--dim);font-size:14px">Best fit for the core loop. Weakness: no natural stopping point, so sessions sprawl.</p>
+  </div>
+  <div class="card">
+    <span class="tag">framing b</span>
+    <h3>The Expedition</h3>
+    <p>Run-based. Pick three crew and a goal, head out, come back or don't. 30–45 minutes. Gear, journals, and reputations persist between runs.</p>
+    <p style="color:var(--dim);font-size:14px">Fits a 13-year-old's actual schedule, and permadeath hurts less. Weakness: less base-building.</p>
+  </div>
+</div>
+
+<div class="card">
+  <span class="tag">framing c</span>
+  <h3>Two Hands — asymmetric co-op</h3>
+  <p>One player is the <strong>Hero</strong>: moves, fights, explores, takes the risks. The other is the <strong>Foreman</strong>: gives the orders, reads the journals, plans the base, sets the stances. Same world, same screen or networked. Swap roles whenever.</p>
+  <p>Every mechanic above splits cleanly along this seam, which is not a coincidence — it's the strongest argument for this design. It's also, let's be honest, the actual reason to build this: a game whose two halves are <em>designed</em> to be played by two different people with different temperaments sitting next to each other.</p>
+</div>
+
+<div class="pick">
+  <p style="margin:0"><strong>What I'd actually do:</strong> Build Framing A's smallest possible slice. Keep Framing B's run structure in your back pocket for when open-ended play gets shapeless. Design for C from day one even if co-op ships in month six — because if the Hero/Foreman split is baked into the architecture from the start it costs almost nothing, and bolted on later it costs everything.</p>
+</div>
+
+<h2>Deliberately don't build</h2>
+
+<div class="warn">
+  <ul style="margin:0">
+    <li><strong>A real LLM in the gameplay loop.</strong> Tempting, and wrong for v1 — latency, cost, offline play, and worst of all <em>unpredictability in the one system that must feel fair.</em> Fake the intelligence with rules, templates, and utility scoring; it'll be more reliable and players won't know the difference. If you want a model involved, use it <em>offline</em> to generate hundreds of journal lines and barks that you ship as static content. Best of both, none of the risk.</li>
+    <li><strong>Menus with scroll bars.</strong> The moment order-giving needs a scroll bar, you've built a spreadsheet.</li>
+    <li><strong>Minions better than the player at everything.</strong> They should be better at <em>tedium</em> and worse at <em>judgment</em>. Always.</li>
+    <li><strong>A 200-recipe crafting tree.</strong> Ten recipes. The game isn't about that.</li>
+    <li><strong>Infinite procedural world before the systems are fun.</strong> One hand-made 200×200 map will tell you everything you need to know.</li>
+  </ul>
+</div>
+
+<h2>Tech, since it needs to run everywhere</h2>
+
+<p><strong>HTML5 canvas + plain JavaScript (or TypeScript), one file to start. No engine.</strong> For a tile-grid pixel game this is genuinely the right call, not a compromise: it runs on his laptop, your phone, a school Chromebook, and a friend's iPad from one URL. Save-file changes are instant. And critically — <em>edit, hit refresh, see it</em> — the tightest iteration loop there is, which matters enormously when your collaborator is 13.</p>
+
+<ul>
+  <li><strong>If it outgrows raw canvas:</strong> Phaser 3 or Kaplay for sprites/input/audio. Both stay web-native.</li>
+  <li><strong>Why not Godot/Unity:</strong> both export to web, but you pay in bundle size, mobile performance, and a build step between "idea" and "seeing it." Revisit if you ever want a Steam release.</li>
+  <li><strong>Art:</strong> Aseprite (~$20, the standard) or free Piskel / LibreSprite. Start at 16×16 tiles and <strong>lock yourself to a fixed palette</strong> — Sweetie-16 or Endesga-32. A constrained palette makes amateur pixel art look intentional, instantly. This is the single highest-leverage art decision.</li>
+  <li><strong>Controls:</strong> design for touch from the start. An order-giving game is <em>better</em> suited to tap-to-command than Terraria's twitch controls — lean into that instead of porting a keyboard game to phones.</li>
+  <li><strong>Shipping:</strong> itch.io, free, five minutes, and your kid gets a real page with a real URL he can send to friends. Do this embarrassingly early. It's the best motivator in the project.</li>
+  <li><strong>Co-op later:</strong> shared-screen first (trivial), PeerJS/WebRTC when you want two devices.</li>
+</ul>
+
+<h2>The first three sessions</h2>
+
+<div class="loop">
+  <div class="step"><em>Session 1 — prove the toy</em>A tile array, a renderer, a player who digs and places blocks, and <strong>one</strong> minion that walks to a tile you click and mines it. That's it. If this isn't fun to poke at, nothing downstream saves it.</div>
+  <div class="step"><em>Session 2 — prove the game</em>Add the Understanding Bubble and three Ping orders. The minion restates what it heard before acting. <strong>This session is the whole bet.</strong> If the restatement makes you smile, you're building the right thing.</div>
+  <div class="step"><em>Session 3 — prove the heart</em>Add two traits (Literal and Curious) that visibly change how the same order gets executed, plus a four-line journal at day's end. Now hand it to your kid and watch which of the three he plays with longest — that's your answer about what to build next.</div>
+</div>
+
+<h2>Six things to decide with him, not for him</h2>
+
+<ul>
+  <li><strong>What <em>are</em> the minions?</strong> People you hire? Golems you build? Summoned shades? Little robots? This one question sets the entire tone, and it's the best possible thing to hand a 13-year-old.</li>
+  <li><strong>Can they die for good?</strong> Be honest with each other about how much that would sting.</li>
+  <li><strong>Can they refuse an order?</strong> Enormous design fork. Refusal makes them characters; it also makes them frustrating.</li>
+  <li><strong>Do they talk live, or do you read about it after?</strong> Chatter is immediate; journals are more affecting. You can't really have both without noise.</li>
+  <li><strong>One world forever, or runs?</strong> Framing A vs. B, above.</li>
+  <li><strong>Cozy, funny, or ominous?</strong> Pick one to lead. All three at once is how tone dies.</li>
+</ul>
+
+<div class="pick">
+  <p style="margin:0"><strong>One suggestion on the collaboration itself:</strong> give him the traits and the journal voices as <em>his</em> job — a plain text file, no code, total ownership, and the results show up in the game within minutes of him writing them. Kids bounce off "help me debug this"; nobody bounces off "write what Tobin says when he's scared."</p>
+</div>
+
+<footer>
+Everything here is a starting position, not a spec. The Understanding Bubble (01), traits (03), and journals (05) are the three I'd defend hardest — they're cheap to build and they're what would make this feel unlike anything else. The rest is negotiable.
+</footer>
+
+</div>
+</body>
+</html>

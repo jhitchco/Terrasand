@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>TERRASAND — prototype 0.1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f1117'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%23f0b429'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%235fd08a'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#e6e9f2; --dim:#8d94a8; --line:#2b3040; --panel:rgba(17,20,29,.88);
+    --amber:#f0b429; --green:#5fd08a; --red:#ef6461; --violet:#a78bfa; --blue:#5aa9e6;
+    --mono: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#080a10;color:var(--ink);
+    font-family:var(--mono); user-select:none}
+  #game{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+
+  .hud{position:absolute;pointer-events:none}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;
+    backdrop-filter:blur(3px);padding:8px 10px}
+  .lbl{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+
+  /* top left */
+  #vitals{top:10px;left:10px}
+  #hearts{display:flex;gap:3px;margin-bottom:6px}
+  .hrt{width:13px;height:12px;position:relative}
+  .hrt i{position:absolute;inset:0;background:#3a2030;clip-path:polygon(50% 100%,0 45%,0 20%,25% 0,50% 18%,75% 0,100% 20%,100% 45%)}
+  .hrt b{position:absolute;inset:0;background:#ef4a5a;clip-path:polygon(50% 100%,0 45%,0 20%,25% 0,50% 18%,75% 0,100% 20%,100% 45%)}
+  #meta{font-size:11px;color:var(--dim);line-height:1.5}
+  #meta span{color:var(--ink)}
+
+  /* stock */
+  #stock{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:3px 7px;
+    font-size:11px;display:flex;align-items:center;gap:5px}
+  .sw{width:9px;height:9px;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+  .chip.zero{opacity:.32}
+
+  /* toolbar */
+  #tools{bottom:10px;left:10px;display:flex;gap:5px;pointer-events:auto}
+  .tool{width:60px;background:var(--panel);border:1px solid var(--line);border-radius:4px;
+    padding:5px 4px;text-align:center;cursor:pointer;transition:.12s}
+  .tool:hover{border-color:#4a5268}
+  .tool.on{border-color:var(--amber);background:rgba(240,180,41,.14)}
+  .tool.locked{opacity:.34}
+  .tool .k{font-size:9px;color:var(--dim)}
+  .tool .n{font-size:9.5px;line-height:1.25;margin-top:2px;letter-spacing:.2px}
+  .tool canvas{width:22px;height:22px;margin:1px auto 0;display:block}
+
+  /* orders */
+  #orders{bottom:10px;left:50%;transform:translateX(-50%);pointer-events:auto;text-align:center}
+  #orderrow{display:flex;gap:5px;justify-content:center}
+  .ord{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 9px;
+    font-size:10.5px;cursor:pointer;letter-spacing:.4px;transition:.12s}
+  .ord:hover{border-color:#4a5268}
+  .ord.on{border-color:var(--violet);background:rgba(167,139,250,.16);color:#fff}
+  .ord .k{color:var(--dim);font-size:9px;margin-right:4px}
+  #ordhint{font-size:9.5px;color:var(--dim);margin-top:5px;letter-spacing:.3px}
+
+  /* roster */
+  #roster{top:10px;right:10px;width:186px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+  .mc{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;cursor:pointer;transition:.12s}
+  .mc:hover{border-color:#4a5268}
+  .mc.sel{border-color:var(--amber);box-shadow:0 0 0 1px rgba(240,180,41,.3)}
+  .mc.down{opacity:.5}
+  .mc .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .mc .nm{font-size:11.5px;font-weight:700;letter-spacing:.5px}
+  .mc .tr{font-size:9px;letter-spacing:1px;text-transform:uppercase}
+  .mc .st{font-size:9.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{height:3px;background:#2a2130;border-radius:2px;margin-top:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--red)}
+  .mc .pw{font-size:9px;color:var(--dim);margin-top:3px}
+
+  /* log */
+  #log{bottom:10px;right:10px;width:270px;font-size:10.5px;line-height:1.5;
+    display:flex;flex-direction:column;gap:2px;max-height:150px;overflow:hidden;justify-content:flex-end}
+  .lg{background:rgba(17,20,29,.8);border-left:2px solid var(--line);padding:3px 7px;border-radius:0 3px 3px 0}
+  .lg b{font-weight:700}
+
+  /* camp */
+  #camp{bottom:74px;left:50%;transform:translateX(-50%);width:330px;display:none}
+  #camp .row{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;padding:3px 0;border-top:1px dashed var(--line)}
+  #camp .row:first-of-type{border-top:0}
+  #camp .row .c{color:var(--dim)}
+  #camp .row.ok .c{color:var(--green)}
+  #camp .row.no{opacity:.45}
+
+  /* help */
+  #help{position:absolute;inset:0;background:rgba(6,8,13,.93);display:flex;align-items:center;
+    justify-content:center;pointer-events:auto;padding:20px;overflow:auto}
+  #help .box{max-width:640px;width:100%;border:1px solid var(--line);background:#11141d;border-radius:6px;padding:26px 30px}
+  #help h1{font-size:22px;margin:0 0 3px;letter-spacing:3px}
+  #help .s{color:var(--dim);font-size:11px;margin:0 0 18px}
+  #help h2{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin:18px 0 7px}
+  #help table{width:100%;font-size:11.5px;border-collapse:collapse;line-height:1.7}
+  #help td:first-child{color:var(--amber);width:112px;white-space:nowrap;vertical-align:top}
+  #help p{font-size:12px;line-height:1.65;color:#c3cadb;margin:0 0 10px}
+  #help em{color:var(--violet);font-style:normal}
+  .btn{margin-top:20px;display:inline-block;background:var(--amber);color:#11141d;font-weight:700;
+    padding:9px 22px;border-radius:4px;cursor:pointer;font-size:12px;letter-spacing:1.5px;border:0;font-family:var(--mono)}
+  #tip{bottom:80px;left:10px;font-size:10px;color:var(--dim);max-width:236px;line-height:1.55;
+    background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 9px}
+  @media(max-width:820px){ #roster{width:150px} #log{display:none} .tool{width:52px} }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+
+  <div class="hud panel" id="vitals">
+    <div id="hearts"></div>
+    <div id="meta"></div>
+  </div>
+
+  <div class="hud" id="stock"></div>
+
+  <div class="hud" id="tools"></div>
+
+  <div class="hud" id="orders">
+    <div id="orderrow"></div>
+    <div id="ordhint">right-click world to give the order &nbsp;·&nbsp; [G] all crew &nbsp;·&nbsp; [R] rephrase</div>
+  </div>
+
+  <div class="hud" id="roster"></div>
+  <div class="hud" id="log"></div>
+  <div class="hud panel" id="camp"></div>
+  <div class="hud" id="tip"></div>
+
+  <div id="help">
+    <div class="box">
+      <h1>TERRASAND</h1>
+      <p class="s">prototype 0.1 — a dig-and-delegate sandbox</p>
+      <p>You dig. They dig with you — badly, sometimes. Every crew member has a <em>trait</em> that changes how they hear an order, and they'll tell you what they think you meant <em>before</em> they do it. If the bubble looks wrong, hit <em>R</em> to rephrase.</p>
+      <h2>Controls</h2>
+      <table>
+        <tr><td>A / D</td><td>walk &nbsp; · &nbsp; <b>W</b> or <b>Space</b> jump</td></tr>
+        <tr><td>Left click</td><td>use tool — mine, swing, place</td></tr>
+        <tr><td>Right click</td><td>give the selected crew member the current order</td></tr>
+        <tr><td>1 – 6</td><td>switch tool</td></tr>
+        <tr><td>Q</td><td>cycle order type &nbsp; · &nbsp; <b>Tab</b> cycle crew</td></tr>
+        <tr><td>G</td><td>give the order to everyone at once</td></tr>
+        <tr><td>R</td><td>rephrase — fixes a misunderstood order, builds trust</td></tr>
+        <tr><td>H</td><td>this screen</td></tr>
+      </table>
+      <h2>Try this first</h2>
+      <p>Dig down until you find an orange <em>copper seam</em>. Select <em>Tobin</em>, choose the <em>Seam</em> order, and right-click the copper. Then do exactly the same thing with <em>Mira</em> and watch what she does instead — she takes you literally.</p>
+      <p>Bring 12 copper back to the camp flag to forge the Iron Pick, which is the only thing that bites iron.</p>
+      <h2>Three rules worth knowing</h2>
+      <p>The crew work <em>near you</em> — an order more than about 30 tiles away gets refused out loud. When their hands are full they walk over and hand you the ore, so stay close and the loop runs itself.</p>
+      <p>They will not cut through <em>planks</em>. Build a room out of stone and they'll tunnel through it; build it out of planks and they'll go around.</p>
+      <p>A starting pick can't bite iron. Upgrade a crew member's pick at the camp — until then they'll shrug and route around it.</p>
+      <button class="btn" id="startbtn">DIG IN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════════
+   THE CREW — single-file prototype
+   Sections: 1 consts  2 worldgen  3 light  4 sprites  5 physics
+             6 player  7 minions  8 enemies  9 render  10 ui  11 loop
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ─── 1. constants & tiles ─────────────────────────────────────── */
+const TS = 16, W = 240, HH = 160, SCALE = 2;
+const AIR=0,DIRT=1,GRASS=2,STONE=3,COPPER=4,IRON=5,GOLD=6,CRYSTAL=7,
+      WOOD=8,LEAF=9,BEDROCK=10,PLANK=11,TORCH=12;
+
+const TILE = [
+ {n:'air',    solid:0, hard:0,   col:'#000000', spec:null,      light:0},
+ {n:'dirt',   solid:1, hard:1,   col:'#6b4a2f', spec:'#7d5837', light:0},
+ {n:'grass',  solid:1, hard:1,   col:'#6b4a2f', spec:'#4e9b3c', light:0},
+ {n:'stone',  solid:1, hard:2,   col:'#565c6b', spec:'#666d7e', light:0},
+ {n:'copper', solid:1, hard:2,   col:'#565c6b', spec:'#c8703c', light:0},
+ {n:'iron',   solid:1, hard:3,   col:'#565c6b', spec:'#b8bcc4', light:0},
+ {n:'gold',   solid:1, hard:4,   col:'#565c6b', spec:'#e8c34a', light:0},
+ {n:'crystal',solid:1, hard:5,   col:'#565c6b', spec:'#6fd6e8', light:2},
+ {n:'wood',   solid:1, hard:1,   col:'#6d4726', spec:'#815733', light:0},
+ {n:'leaf',   solid:1, hard:1,   col:'#3d7c33', spec:'#4b9440', light:0},
+ {n:'bedrock',solid:1, hard:99,  col:'#22242e', spec:'#2c2f3a', light:0},
+ {n:'plank',  solid:1, hard:1,   col:'#9a6a3c', spec:'#ab7947', light:0},
+ {n:'torch',  solid:0, hard:0,   col:'#000000', spec:null,      light:13},
+];
+const ORECOL = {4:'#c8703c',5:'#c9cdd4',6:'#e8c34a',7:'#6fd6e8',1:'#7d5837',3:'#6a7183'};
+const STOCKORDER = [DIRT,STONE,COPPER,IRON,GOLD,CRYSTAL];
+const STOCKNAME = {1:'dirt',3:'stone',4:'copper',5:'iron',6:'gold',7:'crystal'};
+
+const tiles = new Uint8Array(W*HH);
+const light = new Uint8Array(W*HH);
+const surf  = new Int32Array(W);
+const idx = (x,y)=> y*W+x;
+const inb = (x,y)=> x>=0&&y>=0&&x<W&&y<HH;
+const getT = (x,y)=> inb(x,y)?tiles[idx(x,y)]:BEDROCK;
+const solidAt = (x,y)=> !inb(x,y) ? true : !!TILE[tiles[idx(x,y)]].solid;
+
+/* deterministic value noise */
+function rnd2(x,y,s){
+  let n = Math.imul(x|0,374761393) ^ Math.imul(y|0,668265263) ^ Math.imul(s|0,1274126177);
+  n = Math.imul(n ^ (n>>>13), 1274126177);
+  return ((n ^ (n>>>16))>>>0) / 4294967295;
+}
+function noise2(x,y,s){
+  const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0;
+  const sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+  const a=rnd2(x0,y0,s), b=rnd2(x0+1,y0,s), c=rnd2(x0,y0+1,s), d=rnd2(x0+1,y0+1,s);
+  return (a+(b-a)*sx)*(1-sy) + (c+(d-c)*sx)*sy;
+}
+const rr=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rr(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ─── 2. worldgen ──────────────────────────────────────────────── */
+let CAMPX = Math.floor(W/2), CAMPY = 0;
+function genWorld(){
+  const p1=rr(0,99), p2=rr(0,99), p3=rr(0,99), seed=ri(1,9999);
+  for(let x=0;x<W;x++){
+    const h = 40 + 7*Math.sin(x*0.047+p1) + 3.4*Math.sin(x*0.113+p2) + 1.8*Math.sin(x*0.29+p3);
+    surf[x]=Math.round(h);
+  }
+  // flatten the camp shelf
+  const cs=surf[CAMPX];
+  for(let x=CAMPX-7;x<=CAMPX+7;x++) if(x>=0&&x<W) surf[x]=cs;
+  for(let x=CAMPX-11;x<CAMPX-7;x++) surf[x]=Math.round((surf[x]+cs)/2);
+  for(let x=CAMPX+8;x<CAMPX+12;x++) surf[x]=Math.round((surf[x]+cs)/2);
+
+  for(let x=0;x<W;x++){
+    for(let y=0;y<HH;y++){
+      let t;
+      if(y<surf[x]) t=AIR;
+      else if(y===surf[x]) t=GRASS;
+      else if(y<surf[x]+6) t=DIRT;
+      else t=STONE;
+      if(y>=HH-3) t=BEDROCK;
+      tiles[idx(x,y)]=t;
+    }
+  }
+  // caves
+  for(let x=1;x<W-1;x++){
+    for(let y=surf[x]+7;y<HH-4;y++){
+      const depth=(y-surf[x])/(HH-surf[x]);
+      const n = noise2(x/10,y/7.5,seed)*0.62 + noise2(x/26,y/19,seed+7)*0.38;
+      const thr = 0.655 - depth*0.055;
+      if(n>thr) tiles[idx(x,y)]=AIR;
+    }
+  }
+  // ore veins — random-walk blobs so seams are connected
+  // veins are drawn as short wandering strokes with a brush, so a seam is a
+  // fat connected blob — which is what makes the SEAM order feel good
+  function vein(type,count,y0,y1,steps,brush){
+    for(let i=0;i<count;i++){
+      let x=ri(2,W-3), y=ri(y0,y1);
+      if(y>=HH-5) continue;
+      let ang=rr(0,Math.PI*2);
+      for(let k=0;k<steps;k++){
+        if(!inb(x,y)) break;
+        for(let dx=-brush;dx<=brush;dx++)for(let dy=-brush;dy<=brush;dy++){
+          if(dx*dx+dy*dy>brush*brush+0.6) continue;
+          const nx=x+dx, ny=y+dy;
+          if(inb(nx,ny)&&ny<HH-4&&tiles[idx(nx,ny)]===STONE) tiles[idx(nx,ny)]=type;
+        }
+        ang+=rr(-1.0,1.0);
+        x=Math.round(x+Math.cos(ang)*1.5); y=Math.round(y+Math.sin(ang)*1.5);
+      }
+    }
+  }
+  vein(COPPER,  62, 46, 80,  6, 1);
+  vein(IRON,    50, 64, 116, 5, 1);
+  vein(GOLD,    42, 90, 142, 6, 0);
+  vein(CRYSTAL, 22, 116,152, 5, 0);
+
+  // trees
+  for(let x=4;x<W-4;x++){
+    if(Math.abs(x-CAMPX)<9) continue;
+    if(rnd2(x,7,seed)>0.86){
+      const y=surf[x]-1, h=ri(4,7);
+      if(getT(x,surf[x])!==GRASS) continue;
+      for(let k=0;k<h;k++) if(inb(x,y-k)) tiles[idx(x,y-k)]=WOOD;
+      const ty=y-h;
+      for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=1;dy++){
+        if(Math.abs(dx)===2&&Math.abs(dy)>=1) continue;
+        if(inb(x+dx,ty+dy)&&tiles[idx(x+dx,ty+dy)]===AIR) tiles[idx(x+dx,ty+dy)]=LEAF;
+      }
+      x+=ri(4,9);
+    }
+  }
+  // camp platform + torches
+  CAMPY=surf[CAMPX];
+  for(let x=CAMPX-6;x<=CAMPX+6;x++){
+    tiles[idx(x,CAMPY)]=PLANK;
+    for(let y=CAMPY-4;y<CAMPY;y++) if(tiles[idx(x,y)]!==AIR) tiles[idx(x,y)]=AIR;
+  }
+  tiles[idx(CAMPX-6,CAMPY-1)]=TORCH;
+  tiles[idx(CAMPX+6,CAMPY-1)]=TORCH;
+}
+
+/* ─── 3. lighting ──────────────────────────────────────────────── */
+let lightDirty=true, lightTimer=0, skyLevel=15;
+const lq = new Int32Array(W*HH*6);
+function calcLight(){
+  light.fill(0);
+  let head=0,tail=0;
+  for(let x=0;x<W;x++){
+    for(let y=0;y<HH;y++){
+      const i=idx(x,y);
+      if(TILE[tiles[i]].solid) break;
+      light[i]=skyLevel; lq[tail++]=i;
+    }
+  }
+  for(let i=0;i<W*HH;i++){
+    const em=TILE[tiles[i]].light;
+    if(em>light[i]){ light[i]=em; lq[tail++]=i; }
+  }
+  while(head<tail){
+    const i=lq[head++], l=light[i];
+    if(l<=1) continue;
+    const x=i%W, y=(i/W)|0;
+    for(let k=0;k<4;k++){
+      const nx=x+(k===0?1:k===1?-1:0), ny=y+(k===2?1:k===3?-1:0);
+      if(nx<0||ny<0||nx>=W||ny>=HH) continue;
+      const j=idx(nx,ny);
+      const cost = TILE[tiles[j]].solid ? 4 : 1;
+      const nl = l-cost;
+      if(nl>light[j]){ light[j]=nl; if(tail<lq.length) lq[tail++]=j; }
+    }
+  }
+}
+
+/* ─── 4. sprites ───────────────────────────────────────────────── */
+const SPR = {};
+SPR.player=[
+'...HHHH...','..HHHHHH..','..HSSSSH..','..SSSSSS..','..SESSES..','..SSSSSS..',
+'...SSSS...','..CCCCCC..','.CCCCCCCC.','CCCCCCCCCC','.CCCCCCCC.','.CCCCCCCC.',
+'..CCCCCC..','..PPPPPP..','..PP..PP..','..PP..PP..','..BB..BB..','.BBB..BBB.'];
+SPR.minion=[
+'..HHHHH..','.HHHHHHH.','.HSSSSSH.','.SESSSES.','.SSSSSSS.','..SSSSS..',
+'..TTTTT..','.TTTTTTT.','TTTTTTTTT','.TTTTTTT.','..TTTTT..','..PP.PP..',
+'..PP.PP..','.BB...BB.'];
+SPR.slime=[
+'....SSSS....','..SSSSSSSS..','.SSSSSSSSSS.','SSSSSSSSSSSS','SSEESSSSEESS',
+'SSEESSSSEESS','SSSSSSSSSSSS','SSSSSSSSSSSS','.SSSSSSSSSS.'];
+SPR.crawler=[
+'..L......L..','..LLL..LLL..','.LLBBBBBBLL.','LLBBEEEEBBLL','.LBBBBBBBBL.',
+'..LL....LL..','.L........L.'];
+SPR.brute=[
+'..HHHHHHHHH..','.HHHHHHHHHHH.','.HHEEHHHEEHH.','.HHHHHHHHHHH.','..HHEEEEEHH..',
+'...HHHHHHH...','..BBBBBBBBB..','.BBBBBBBBBBB.','BBBBBBBBBBBBB','BBBBBBBBBBBBB',
+'.BBBBBBBBBBB.','..BBBBBBBBB..','..BB.....BB..','..BB.....BB..','.BBB.....BBB.',
+'.BBB.....BBB.'];
+
+function makeSprite(rows,pal){
+  const w=rows[0].length,h=rows.length;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d');
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const ch=rows[y][x]; if(ch==='.'||!pal[ch]) continue;
+    g.fillStyle=pal[ch]; g.fillRect(x,y,1,1);
+  }
+  return c;
+}
+function flipC(c){
+  const o=document.createElement('canvas'); o.width=c.width;o.height=c.height;
+  const g=o.getContext('2d'); g.translate(c.width,0); g.scale(-1,1); g.drawImage(c,0,0); return o;
+}
+
+/* tileset atlas: 4 variants per tile type */
+let atlas, ATL_V=4;
+function buildAtlas(){
+  atlas=document.createElement('canvas');
+  atlas.width=TS*ATL_V; atlas.height=TS*(TILE.length+2);
+  const g=atlas.getContext('2d');
+  for(let t=0;t<TILE.length;t++){
+    const T=TILE[t];
+    for(let v=0;v<ATL_V;v++){
+      const ox=v*TS, oy=t*TS;
+      if(t===AIR||t===TORCH) continue;
+      g.fillStyle=T.col; g.fillRect(ox,oy,TS,TS);
+      // texture specks
+      if(t===GRASS){
+        g.fillStyle='#4e9b3c'; g.fillRect(ox,oy,TS,4);
+        g.fillStyle='#5fb44a'; g.fillRect(ox,oy,TS,2);
+        for(let k=0;k<5;k++){const x=(rnd2(v,k,3)*TS)|0; g.fillRect(ox+x,oy+4,1,ri(1,2));}
+      } else if(t===COPPER||t===IRON||t===GOLD||t===CRYSTAL){
+        for(let k=0;k<7;k++){
+          const x=(rnd2(v*13+k,t,11)*(TS-4))|0, y=(rnd2(t,v*7+k,29)*(TS-4))|0;
+          g.fillStyle='#4a505e'; g.fillRect(ox+x,oy+y,3,3);
+          g.fillStyle=T.spec; g.fillRect(ox+x,oy+y,2,2);
+          g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(ox+x,oy+y,1,1);
+        }
+      } else {
+        for(let k=0;k<9;k++){
+          const x=(rnd2(v*17+k,t*3,5)*TS)|0, y=(rnd2(t*5,v*11+k,19)*TS)|0;
+          g.fillStyle = (k%3===0)? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.16)';
+          g.fillRect(ox+x,oy+y,2,2);
+        }
+      }
+      // bevel
+      g.fillStyle='rgba(255,255,255,.07)'; g.fillRect(ox,oy,TS,1);
+      g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(ox,oy+TS-1,TS,1);
+    }
+  }
+  // backdrop rows (dirt-wall, stone-wall) at index TILE.length, +1
+  for(let bi=0;bi<2;bi++){
+    const base= bi===0?'#3a2718':'#2c3039';
+    for(let v=0;v<ATL_V;v++){
+      const ox=v*TS, oy=(TILE.length+bi)*TS;
+      const g2=atlas.getContext('2d');
+      g2.fillStyle=base; g2.fillRect(ox,oy,TS,TS);
+      for(let k=0;k<7;k++){
+        const x=(rnd2(v*23+k,bi,41)*TS)|0, y=(rnd2(bi*7,v*3+k,13)*TS)|0;
+        g2.fillStyle='rgba(0,0,0,.25)'; g2.fillRect(ox+x,oy+y,2,2);
+      }
+      g2.fillStyle='rgba(0,0,0,.28)'; g2.fillRect(ox,oy,TS,1); g2.fillRect(ox,oy,1,TS);
+    }
+  }
+}
+
+/* ─── 5. entities & physics ────────────────────────────────────── */
+const GRAV=1300, MAXFALL=560;
+function moveEnt(e,dt){
+  e.vy=Math.min(e.vy+GRAV*dt, MAXFALL);
+  // X
+  e.x += e.vx*dt;
+  let x0=Math.floor(e.x/TS), x1=Math.floor((e.x+e.w-1)/TS);
+  let y0=Math.floor(e.y/TS), y1=Math.floor((e.y+e.h-1)/TS);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    if(!solidAt(tx,ty)) continue;
+    if(e.vx>0){ e.x=tx*TS-e.w-0.01; e.blocked=1; }
+    else if(e.vx<0){ e.x=(tx+1)*TS+0.01; e.blocked=1; }
+    e.vx=0;
+    x0=Math.floor(e.x/TS); x1=Math.floor((e.x+e.w-1)/TS);
+  }
+  // Y
+  e.y += e.vy*dt; e.onGround=false;
+  x0=Math.floor(e.x/TS); x1=Math.floor((e.x+e.w-1)/TS);
+  y0=Math.floor(e.y/TS); y1=Math.floor((e.y+e.h-1)/TS);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    if(!solidAt(tx,ty)) continue;
+    if(e.vy>0){ e.y=ty*TS-e.h-0.01; e.onGround=true; }
+    else if(e.vy<0){ e.y=(ty+1)*TS+0.01; }
+    e.vy=0;
+    y0=Math.floor(e.y/TS); y1=Math.floor((e.y+e.h-1)/TS);
+  }
+  // ground probe — the 0.01 resolution gap makes onGround flicker every other
+  // frame while resting, which quietly breaks every "if on the ground, jump"
+  if(!e.onGround && e.vy>=0){
+    const fy=Math.floor((e.y+e.h+1.5)/TS);
+    if(solidAt(Math.floor(e.x/TS),fy)||solidAt(Math.floor((e.x+e.w-1)/TS),fy)) e.onGround=true;
+  }
+  e.x=clamp(e.x,TS,(W-2)*TS); if(e.y>HH*TS){ e.y=HH*TS; e.vy=0; }
+}
+const cxOf=e=>e.x+e.w/2, cyOf=e=>e.y+e.h/2;
+const tcx=e=>Math.floor(cxOf(e)/TS), tcy=e=>Math.floor(cyOf(e)/TS);
+function dist(a,b){const dx=cxOf(a)-cxOf(b),dy=cyOf(a)-cyOf(b);return Math.hypot(dx,dy);}
+
+/* ─── 6. tools & player ────────────────────────────────────────── */
+const TOOLS=[
+ {n:'Copper Pick', kind:'mine', power:2, speed:1.0, reach:5.2, dmg:1, unlocked:true,  desc:'dirt · stone · copper'},
+ {n:'Iron Pick',   kind:'mine', power:3, speed:1.7, reach:5.4, dmg:1, unlocked:false, desc:'+ iron', cost:{4:12}},
+ {n:'Auger Drill', kind:'mine', power:5, speed:3.4, reach:4.4, dmg:1, unlocked:false, desc:'+ gold · crystal', cost:{5:10}},
+ {n:'Shortsword',  kind:'melee',power:0, speed:0,   reach:2.4, dmg:4, unlocked:true,  desc:'swing'},
+ {n:'Torch',       kind:'place',place:TORCH, reach:5.4, unlocked:true, desc:'light'},
+ {n:'Stone Block', kind:'place',place:STONE, reach:5.4, unlocked:true, desc:'build', uses:STONE},
+];
+const stock={1:0,3:0,4:0,5:0,6:0,7:0};
+
+const player={x:0,y:0,w:10,h:18,vx:0,vy:0,onGround:false,face:1,hp:10,maxhp:10,
+  tool:0,inv:0,swing:0,hurt:0,dead:0,anim:0};
+const P_PAL={H:'#f0b429',S:'#e8b58a',E:'#26202c',C:'#4d7ea8',P:'#33405c',B:'#2a2733'};
+SPR.playerC=makeSprite(SPR.player,P_PAL); SPR.playerL=flipC(SPR.playerC);
+
+/* ─── 7. minions ───────────────────────────────────────────────── */
+const TRAITS={
+ LITERAL:{col:'#7aa7d6',label:'Literal',
+   blurb:'does exactly what you point at, nothing more'},
+ CURIOUS:{col:'#5fd0a8',label:'Curious',
+   blurb:'finishes, then wanders off to look at something'},
+ BRAVE:{col:'#ef6461',label:'Brave',
+   blurb:'charges anything hostile, never runs'},
+ GREEDY:{col:'#e8c34a',label:'Greedy',
+   blurb:'abandons the job for shinier ore'},
+ SKITTISH:{col:'#a78bfa',label:'Skittish',
+   blurb:'fast, but bolts from the dark and from fights'},
+};
+const VOICE={
+ LITERAL:{ok:['That block. Understood.','One block. That block.','Noted. Proceeding.'],
+   seam:['You pointed at one rock. So: one rock.','A seam is many rocks. You indicated one.'],
+   conf:['You mean... that one? Fine. That one.','Which. Specify. I have chosen.'],
+   ore:['Copper. As stated.','Ore. Recorded.'],
+   stuck:['There is stone here. I am telling you, not asking.'],
+   done:['Complete. Exactly as described.']},
+ CURIOUS:{ok:['On it — though I want to see what is past it.','Sure. What is behind it, do you think?','Going. Looking.'],
+   conf:['Something over there? I will find out.','I heard "over there" and got excited.'],
+   ore:['Oh! Look at that.','This vein goes further. I can feel it.'],
+   stuck:['Odd. It does not want to move.'],
+   done:['Done. Taking the long way back.'],
+   wander:['Just a look. One look.','Back in a moment. Probably.']},
+ BRAVE:{ok:['Consider it dug.','Right. Stand back.','Done before you finish asking.'],
+   conf:['Which — ah, whatever. I will swing at something.','Close enough.'],
+   ore:['Ore. Fine. Where is the fight.'],
+   stuck:['This rock is being difficult.'],
+   done:['Next.'],
+   fight:['MINE. Stay behind me.','Come on then.']},
+ GREEDY:{ok:['Yeah, yeah. Wait — is that copper?','Fine. But I get first look.'],
+   seam:['A whole seam? Now you are talking.'],
+   conf:['I stopped listening at "dig".','Sure. Whatever is worth the most.'],
+   ore:['Mine. All of it, mine.','Beautiful.'],
+   greed:['Change of plan. There is ore.','Forget that — look at THIS.'],
+   stuck:['Not worth the effort, this one.'],
+   done:['What else have you got.']},
+ SKITTISH:{ok:['Okay. Okay. Going.','Right. Quickly, then.'],
+   conf:['S-sorry, which one? That one. Yes.','I think I heard you.'],
+   dark:['It is dark down there, boss. Really dark.','No. Not there. Anywhere else.'],
+   ore:['Got it. Can I come up now?'],
+   flee:['NOPE.','No no no no no.'],
+   stuck:['I am stuck and I do not love it.'],
+   done:['Finished! Going up. Going up now.']},
+};
+const ROSTER=[
+ {name:'MIRA', trait:'LITERAL',  power:2, clarity:.88, speed:52},
+ {name:'TOBIN',trait:'CURIOUS',  power:2, clarity:.74, speed:56},
+ {name:'KELL', trait:'BRAVE',    power:2, clarity:.70, speed:54},
+ {name:'HOB',  trait:'GREEDY',   power:3, clarity:.62, speed:50, cost:5},
+ {name:'PIP',  trait:'SKITTISH', power:2, clarity:.80, speed:68, cost:5},
+];
+const minions=[]; let sel=0;
+
+function makeMinion(def){
+  const t=TRAITS[def.trait];
+  const pal={H:'#2f2a3a',S:'#e0b088',E:'#221d28',T:t.col,P:'#3a3547',B:'#26232f'};
+  const c=makeSprite(SPR.minion,pal);
+  const m={...def, x:(CAMPX+ri(-4,4))*TS, y:(CAMPY-3)*TS, w:9,h:14, vx:0,vy:0,
+    onGround:false, face:1, hp:12, maxhp:12, state:'idle', queue:[], target:null,
+    prog:0, carry:0, carried:{}, bubble:null, bubT:0, confused:false, lastOrder:null,
+    trust:0, downed:0, delay:0, stuck:0, idleT:0, anim:0, spr:c, sprL:flipC(c),
+    hurt:0, atk:0, threat:null, guard:null, follow:false, say:'ready', dug:0};
+  return m;
+}
+function log(msg,col){
+  const el=document.createElement('div'); el.className='lg';
+  el.style.borderLeftColor=col||'#2b3040'; el.innerHTML=msg;
+  const L=document.getElementById('log'); L.appendChild(el);
+  while(L.children.length>7) L.removeChild(L.firstChild);
+}
+function speak(m,key,forceTxt){
+  const v=VOICE[m.trait];
+  const txt = forceTxt || (v[key]?pick(v[key]):pick(v.ok));
+  m.bubble=txt; m.bubT=3.4;
+  return txt;
+}
+function mlog(m,txt){ log('<b style="color:'+TRAITS[m.trait].col+'">'+m.name+'</b> '+txt, TRAITS[m.trait].col); }
+
+/* ── order system ── */
+const ORDERS=[
+ {id:'dig',   k:'1', label:'DIG',    hint:'mine the one tile you point at'},
+ {id:'seam',  k:'2', label:'SEAM',   hint:'follow the whole connected ore vein'},
+ {id:'tunnel',k:'3', label:'TUNNEL', hint:'cut a 2-high corridor to that point'},
+ {id:'follow',k:'4', label:'FOLLOW', hint:'stick with you'},
+ {id:'guard', k:'5', label:'GUARD',  hint:'hold that spot and fight'},
+];
+let ordMode=0;
+
+function floodSeam(tx,ty,limit){
+  const t0=getT(tx,ty); if(t0===AIR) return [];
+  const seen=new Set(), out=[], q=[[tx,ty]];
+  seen.add(idx(tx,ty));
+  while(q.length && out.length<limit){
+    const [x,y]=q.shift();
+    if(getT(x,y)!==t0) continue;
+    out.push([x,y]);
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      const nx=x+dx, ny=y+dy;
+      if(!inb(nx,ny)) continue;
+      const i=idx(nx,ny);
+      if(seen.has(i)) continue;
+      if(getT(nx,ny)===t0){ seen.add(i); q.push([nx,ny]); }
+    }
+  }
+  return out;
+}
+function nearestOre(tx,ty,rad){
+  let best=null,bd=1e9;
+  for(let y=Math.max(0,ty-rad);y<Math.min(HH,ty+rad);y++)
+   for(let x=Math.max(0,tx-rad);x<Math.min(W,tx+rad);x++){
+     const t=getT(x,y);
+     if(t>=COPPER&&t<=CRYSTAL){ const d=Math.hypot(x-tx,y-ty); if(d<bd){bd=d;best=[x,y,t];} }
+   }
+  return best;
+}
+function tunnelPath(m,tx,ty){
+  const sx=tcx(m), sy=tcy(m), out=[];
+  const steps=Math.max(Math.abs(tx-sx),Math.abs(ty-sy));
+  for(let i=0;i<=steps;i++){
+    const x=Math.round(sx+(tx-sx)*i/Math.max(1,steps));
+    const y=Math.round(sy+(ty-sy)*i/Math.max(1,steps));
+    if(solidAt(x,y)) out.push([x,y]);
+    if(solidAt(x,y-1)) out.push([x,y-1]);
+  }
+  return out.slice(0,90);
+}
+
+/* interpret an order through the trait filter */
+function issueOrder(m, mode, tx, ty, isRephrase){
+  if(m.downed>0) return;
+  // Crew work near you, not across the map. A far order is refused out loud —
+  // it keeps every job inside the range they can reliably finish.
+  if(ORDERS[mode].id!=='follow' && Math.hypot(tx-tcx(m), ty-tcy(m))>30){
+    pings.push({x:tx,y:ty,t:0.7});
+    speak(m,'ok','That is too far from where I am standing. Bring me closer.');
+    mlog(m,'<span style="color:#f0b429">refused — too far away</span>'); SFX.conf(); return;
+  }
+  pings.push({x:tx,y:ty,t:0.7});
+  const o=ORDERS[mode]; m.follow=false; m.guard=null; m.queue=[]; m.target=null; m.prog=0;
+  m.confused=false; m.delay=0;
+  let key='ok', txt=null;
+  const trueTarget=[tx,ty];
+
+  if(o.id==='follow'){ m.follow=true; m.state='follow';
+    speak(m,'ok', m.trait==='SKITTISH'?'Right behind you. Very behind you.':null);
+    m.lastOrder={mode,tx,ty}; return; }
+  if(o.id==='guard'){ m.guard=[tx,ty]; m.state='guard';
+    speak(m,'ok', m.trait==='BRAVE'?'Nothing gets past me.':m.trait==='SKITTISH'?'Here? Alone? ...okay.':null);
+    m.lastOrder={mode,tx,ty}; return; }
+
+  // trait overrides -----------------------------------------------------
+  let mode2=o.id, ax=tx, ay=ty, confused=false;
+  if(!isRephrase){
+    if(m.trait==='SKITTISH' && light[idx(tx,ty)]<3 && m.trust<2){
+      speak(m,'dark'); m.state='idle'; m.confused=true; m.bubT=3.4;
+      m.lastOrder={mode,tx,ty}; mlog(m,'refused — too dark'); return;
+    }
+    if(m.trait==='LITERAL' && mode2==='seam'){ mode2='dig'; confused=true; key='seam'; }
+    if(m.trait==='GREEDY'){
+      const o2=nearestOre(tx,ty,10);
+      if(o2 && getT(tx,ty)!==o2[2]){ ax=o2[0]; ay=o2[1]; mode2='seam'; confused=true; key='greed'; }
+      else if(mode2==='seam') key='seam';
+    }
+    if(m.trait==='LAZY') m.delay=2.5;
+    // generic clarity roll
+    if(!confused && Math.random() > m.clarity + m.trust*0.05){
+      confused=true; key='conf';
+      const r=ri(3,7), a=rr(0,Math.PI*2);
+      let nx=clamp(Math.round(tx+Math.cos(a)*r),2,W-3), ny=clamp(Math.round(ty+Math.sin(a)*r),2,HH-4);
+      // snap to something solid nearby
+      for(let s=0;s<40&&!solidAt(nx,ny);s++){ ny++; if(ny>=HH-4){ny=ty;break;} }
+      ax=nx; ay=ny;
+      if(mode2==='seam'&&Math.random()<.5) mode2='dig';
+    }
+  }
+  if(m.trait==='BRAVE'&&!confused&&Math.random()<.3) key='ok';
+
+  // build the queue -----------------------------------------------------
+  if(mode2==='dig'){ if(solidAt(ax,ay)) m.queue=[[ax,ay]]; }
+  else if(mode2==='seam'){ m.queue=floodSeam(ax,ay,70); }
+  else if(mode2==='tunnel'){ m.queue=tunnelPath(m,ax,ay); }
+  m.queue=m.queue.filter(([x,y])=>solidAt(x,y)&&TILE[getT(x,y)].hard<99
+                                 && Math.hypot(x-ax,y-ay)<26);
+
+  if(!m.queue.length){
+    speak(m,'ok','Nothing there to dig, boss.'); m.state='idle'; return;
+  }
+  m.state='work'; m.confused=confused;
+  m.lastOrder={mode,tx:trueTarget[0],ty:trueTarget[1]};
+
+  const what = TILE[getT(m.queue[0][0],m.queue[0][1])].n;
+  if(isRephrase){ txt='Right — the '+what+'. Got it now.'; m.trust=Math.min(4,m.trust+1); m.clarity=Math.min(.97,m.clarity+.05); }
+  else if(!confused){
+    txt = mode2==='seam' ? ('The whole '+what+' seam ('+m.queue.length+' blocks). On it.')
+        : mode2==='tunnel' ? ('Cutting a corridor there — '+m.queue.length+' blocks.')
+        : ('Dig one '+what+'. Right.');
+    if(VOICE[m.trait][key] && Math.random()<.55) txt=pick(VOICE[m.trait][key]);
+  } else {
+    txt = pick(VOICE[m.trait][key]||VOICE[m.trait].conf);
+  }
+  speak(m,key,txt);
+  if(confused) SFX.conf(); else SFX.order();
+  mlog(m, (confused?'<span style="color:#ef6461">?</span> ':'')+txt);
+}
+function rephrase(){
+  let n=0;
+  for(const m of minions){
+    if(m.confused && m.bubT>0 && m.lastOrder){
+      issueOrder(m, m.lastOrder.mode, m.lastOrder.tx, m.lastOrder.ty, true);
+      m.confused=false; n++;
+    }
+  }
+  if(!n) log('<span style="color:#8d94a8">nobody is currently confused</span>');
+}
+
+/* ── mining shared by player + minions ── */
+const progMap=new Map(); let lastTick=0;
+function damageTile(tx,ty,amt,power,who){
+  const t=getT(tx,ty); const T=TILE[t];
+  if(t===AIR||T.hard>=99) return false;
+  // the crew refuses to cut through your own planking — build with planks and
+  // they will route around instead of demolishing your base
+  if(who && t===PLANK) return 'hard';
+  if(power<T.hard) return 'hard';
+  const i=idx(tx,ty);
+  const p=(progMap.get(i)||0)+amt;
+  if(p>=T.hard*1.15){
+    progMap.delete(i);
+    tiles[i]=AIR; lightDirty=true;
+    const drop = t===GRASS?DIRT : t===LEAF?null : t===PLANK?STONE : t;
+    if(drop!==null && stock[drop]!==undefined) spawnItem(tx,ty,drop);
+    else if(drop!==null) spawnItem(tx,ty,DIRT);
+    for(let k=0;k<7;k++) parts.push({x:tx*TS+8,y:ty*TS+8,vx:rr(-60,60),vy:rr(-90,20),
+      life:rr(.25,.55),c:ORECOL[t]||T.spec||T.col,s:2});
+    if(who) who.dug=(who.dug||0)+1;
+    if(t>=COPPER&&t<=CRYSTAL) SFX.ore(); else SFX.brk();
+    return true;
+  }
+  progMap.set(i,p);
+  if(Math.random()<.25) parts.push({x:tx*TS+rr(2,14),y:ty*TS+rr(2,14),vx:rr(-25,25),vy:rr(-40,0),
+    life:.25,c:TILE[t].spec||TILE[t].col,s:1});
+  if(tGlobal-lastTick>0.085){ lastTick=tGlobal; SFX.tick(); }
+  return false;
+}
+
+/* ─── items ────────────────────────────────────────────────────── */
+const items=[];
+function spawnItem(tx,ty,type){
+  items.push({x:tx*TS+5,y:ty*TS+5,w:6,h:6,vx:rr(-40,40),vy:rr(-120,-50),type,life:70,onGround:false});
+}
+
+/* ─── 8. enemies ───────────────────────────────────────────────── */
+const enemies=[], parts=[], floaters=[], pings=[];
+const E_PAL={ slime:{S:'#4fae6a',E:'#12301b'}, crawler:{L:'#3a2f47',B:'#6b4f8a',E:'#f5d76e'},
+  brute:{H:'#7a4a4a',B:'#5a3550',E:'#f5a05e'} };
+SPR.slimeC=makeSprite(SPR.slime,E_PAL.slime);
+SPR.crawlerC=makeSprite(SPR.crawler,E_PAL.crawler);
+SPR.bruteC=makeSprite(SPR.brute,E_PAL.brute);
+const ETYPE={
+ slime:  {w:12,h:9, hp:6, dmg:1, spd:34, hop:1, spr:'slimeC', xp:1},
+ crawler:{w:12,h:7, hp:5, dmg:1, spd:62, hop:0, spr:'crawlerC', xp:1},
+ brute:  {w:13,h:16,hp:18,dmg:2, spd:30, hop:1, spr:'bruteC', xp:3},
+};
+function spawnEnemy(kind,tx,ty){
+  const d=ETYPE[kind];
+  enemies.push({kind,x:tx*TS,y:ty*TS,w:d.w,h:d.h,vx:0,vy:0,hp:d.hp,maxhp:d.hp,
+    onGround:false,face:1,hurt:0,cd:0,d,anim:0});
+}
+let spawnT=0;
+function trySpawn(){
+  const cap = (skyLevel<9?10:5);
+  if(enemies.length>=cap) return;
+  for(let a=0;a<26;a++){
+    const tx=Math.floor(player.x/TS)+ri(-34,34);
+    const ty=Math.floor(player.y/TS)+ri(-16,22);
+    if(!inb(tx,ty)||tx<3||tx>W-4) continue;
+    const d=Math.hypot(tx-player.x/TS, ty-player.y/TS);
+    if(d<15||d>32) continue;
+    if(solidAt(tx,ty)||solidAt(tx,ty-1)||!solidAt(tx,ty+1)) continue;
+    if(light[idx(tx,ty)]>6) continue;
+    if(Math.abs(tx-CAMPX)<10 && ty<CAMPY+3) continue;
+    const depth=ty-surf[tx];
+    let kind='slime';
+    if(depth>62 && Math.random()<.35) kind='brute';
+    else if(depth>10) kind = Math.random()<.55?'crawler':'slime';
+    spawnEnemy(kind,tx,ty); return;
+  }
+}
+function hurtEnemy(e,dmg,kx){
+  e.hp-=dmg; e.hurt=.18; e.vx=kx*90; e.vy=-110; SFX.hit();
+  floaters.push({x:cxOf(e),y:e.y-4,txt:String(dmg),life:.7,c:'#fff'});
+  for(let k=0;k<6;k++) parts.push({x:cxOf(e),y:cyOf(e),vx:rr(-90,90),vy:rr(-110,10),life:rr(.2,.45),c:'#e8657a',s:2});
+  if(e.hp<=0){
+    const i=enemies.indexOf(e); if(i>=0) enemies.splice(i,1);
+    for(let k=0;k<12;k++) parts.push({x:cxOf(e),y:cyOf(e),vx:rr(-130,130),vy:rr(-150,20),life:rr(.3,.7),c:'#8be08b',s:2});
+    if(Math.random()<.35) spawnItem(tcx(e),tcy(e), Math.random()<.6?STONE:COPPER);
+  }
+}
+function hurtPlayer(d){
+  if(player.hurt>0||player.dead>0) return;
+  player.hp-=d; player.hurt=.9; shake=6; SFX.hurt();
+  floaters.push({x:cxOf(player),y:player.y-4,txt:'-'+d,life:.7,c:'#ef6461'});
+  if(player.hp<=0){ player.hp=0; player.dead=2.5; log('<span style="color:#ef6461">you went down — the crew will carry on without you</span>','#ef6461'); }
+}
+
+/* ─── minion AI ───────────────────────────────────────────────── */
+function minionUpdate(m,dt){
+  m.bubT-=dt; if(m.bubT<=0) m.bubble=null;
+  m.hurt=Math.max(0,m.hurt-dt);
+  if(m.downed>0){
+    m.downed-=dt; m.vx=0;
+    if(dist(m,player)<20){ m.downed=0; m.hp=m.maxhp; m.hurt=2.5; speak(m,'ok','Up. Thanks, boss.'); }
+    if(m.downed<=0){ m.hp=Math.round(m.maxhp*0.6); m.hurt=3; m.state='idle'; }
+    moveEnt(m,dt); return;
+  }
+  if(m.delay>0){ m.delay-=dt; m.vx=0; moveEnt(m,dt); return; }
+
+  // threat scan
+  let th=null,td=1e9;
+  for(const e of enemies){ const d=dist(m,e); if(d<td){td=d;th=e;} }
+  const aggro = m.trait==='BRAVE'?9.5*TS : m.trait==='SKITTISH'?7*TS : m.guard?7*TS:3.4*TS;
+  if(th && td<aggro){
+    if(m.trait==='SKITTISH'){
+      if(m.state!=='flee'){ m.state='flee'; speak(m,'flee'); }
+    } else if(m.state!=='fight'){
+      m.state='fight'; m.threat=th;
+      if(m.trait==='BRAVE'&&Math.random()<.6) speak(m,'fight');
+    }
+    if(m.state==='fight') m.threat=th;
+  } else if(m.state==='fight'||m.state==='flee'){
+    m.state = m.queue.length?'work' : m.follow?'follow' : m.guard?'guard':'idle';
+  }
+
+  // hands full: head home no matter what you were doing
+  if(m.carry>=8 && m.state!=='haul' && m.state!=='fight' && m.state!=='flee'){ m.state='haul'; }
+
+  const spd=m.speed;
+  switch(m.state){
+    case 'flee': {
+      const dir = cxOf(m)<cxOf(th)?-1:1;
+      m.vx=dir*spd*1.5; m.face=dir;
+      if(m.onGround&&m.blocked) m.vy=-330;
+      break;
+    }
+    case 'fight': {
+      const e=m.threat;
+      if(!e||enemies.indexOf(e)<0){ m.state='idle'; break; }
+      const d=dist(m,e), dir=cxOf(e)>cxOf(m)?1:-1; m.face=dir;
+      if(d>16){ m.vx=dir*spd*1.25; if(m.onGround&&m.blocked) m.vy=-330; }
+      else{
+        m.vx=0; m.atk-=dt;
+        if(m.atk<=0){ m.atk=.55; hurtEnemy(e, m.trait==='BRAVE'?4:3, dir);
+          parts.push({x:cxOf(m)+dir*10,y:cyOf(m),vx:dir*40,vy:-20,life:.2,c:'#fff',s:3}); }
+      }
+      break;
+    }
+    case 'follow': {
+      const d=cxOf(player)-cxOf(m);
+      if(Math.abs(d)>26){ m.vx=Math.sign(d)*spd*1.2; m.face=Math.sign(d); }
+      else m.vx*=0.6;
+      if(m.onGround && (m.blocked || cyOf(player)<cyOf(m)-24)) m.vy=-330;
+      break;
+    }
+    case 'guard': {
+      const gx=m.guard[0]*TS+8, d=gx-cxOf(m);
+      if(Math.abs(d)>10){ m.vx=Math.sign(d)*spd; m.face=Math.sign(d); if(m.onGround&&m.blocked)m.vy=-330; }
+      else m.vx*=0.6;
+      break;
+    }
+    case 'work': {
+      if(!m.queue.length){
+        const line=speak(m,'done');
+        if(m.carry>0) m.state='haul'; else m.state = m.trait==='CURIOUS'?'wander':'idle';
+        m.idleT=0; break;
+      }
+      // pick nearest task
+      if(!m.target || !solidAt(m.target[0],m.target[1])){
+        m.queue=m.queue.filter(([x,y])=>solidAt(x,y));
+        if(!m.queue.length){ m.target=null; break; }
+        let bi=0,bd=1e9;
+        for(let i=0;i<m.queue.length;i++){
+          const d=Math.hypot(m.queue[i][0]-tcx(m), m.queue[i][1]-tcy(m));
+          if(d<bd){bd=d;bi=i;}
+        }
+        m.target=m.queue[bi]; m.prog=0;
+      }
+      const [tx,ty]=m.target;
+      const d=Math.hypot((tx*TS+8)-cxOf(m), (ty*TS+8)-cyOf(m));
+      if(d < TS*1.85){
+        m.vx*=0.5;
+        const res=damageTile(tx,ty, m.power*1.05*dt*1.6, m.power, m);
+        if(res==='hard'){
+          speak(m,'ok', getT(tx,ty)===PLANK
+            ? "That's your own planking. I'm not tearing it up."
+            : 'My pick will not bite that. Needs a better one.');
+          m.queue=m.queue.filter(q=>q!==m.target); m.target=null;
+        } else if(res===true){
+          m.queue=m.queue.filter(q=>q!==m.target); m.target=null;
+          if(Math.random()<.10) speak(m,'ore');
+        }
+      } else {
+        digWalk(m,tx,ty,dt,spd);
+      }
+      break;
+    }
+    case 'haul': {
+      // They bring the load to YOU, not to a distant camp. Short trips they can
+      // actually complete, and it keeps the crew orbiting the player.
+      const d=dist(m,player);
+      if(d<24 && player.dead<=0){
+        m.vx*=0.5;
+        if(m.carry>0){
+          const bits=[];
+          for(const k in m.carried){ stock[k]=(stock[k]||0)+m.carried[k]; bits.push(m.carried[k]+' '+(STOCKNAME[k]||'rubble')); }
+          mlog(m,'hands you '+bits.join(', '));
+          m.carried={}; buildStock(); SFX.ore();
+          for(let k=0;k<8;k++) parts.push({x:cxOf(m),y:cyOf(m),vx:rr(-70,70),vy:rr(-120,-20),life:rr(.3,.6),c:'#e8c34a',s:2});
+        }
+        m.carry=0;
+        m.state = m.queue.length?'work':'idle';
+      }
+      else if(d<34*TS && player.dead<=0){ digWalk(m, tcx(player), tcy(player), dt, spd*1.15); }
+      else { m.state = m.queue.length?'work':'idle'; }   // too far — keep the load
+      break;
+    }
+    case 'wander': {
+      m.idleT+=dt;
+      if(m.carry>=6 || m.idleT>16){ m.state=m.carry>0?'haul':'idle'; m.idleT=0; m.wt=null; break; }
+      m.wtT=(m.wtT||0)-dt;
+      if(!m.wt || m.wtT<=0){
+        m.wtT=5;
+        m.wt=[clamp(tcx(m)+ri(-14,14),3,W-4), clamp(tcy(m)+ri(-3,4),3,HH-6)];
+        if(Math.random()<.5) speak(m,'wander');
+      }
+      digWalk(m,m.wt[0],m.wt[1],dt,spd*0.75);
+      // curious minions report ore they pass
+      if(Math.random()<dt*1.4){
+        const o=nearestOre(tcx(m),tcy(m),4);
+        if(o){ mlog(m,'spotted <span style="color:'+ORECOL[o[2]]+'">'+TILE[o[2]].n+'</span> at depth '+(o[1]-surf[clamp(o[0],0,W-1)]));
+               m.wt=null; }
+      }
+      break;
+    }
+    default: { // idle
+      m.idleT+=dt; m.vx*=0.7;
+      if(m.trait==='CURIOUS'&&m.idleT>5){ m.state='wander'; m.idleT=0; }
+      if(m.carry>=2&&m.idleT>3&&dist(m,player)<30*TS) m.state='haul';
+    }
+  }
+  m.blocked=0;
+  moveEnt(m,dt);
+  if(Math.abs(m.vx)>4) m.anim+=dt*9;
+
+  // watchdog: never let a crew member freeze silently — surface it and free them
+  m.pt=(m.pt||0)+dt;
+  if(m.pt>2){
+    const moved=Math.hypot(m.x-(m.px??m.x), m.y-(m.py??m.y));
+    const busy = m.state==='work'||m.state==='haul'||m.state==='wander';
+    if(busy && moved<16 && m.dug-(m.pdug||0)<2) m.noProg=(m.noProg||0)+m.pt; else m.noProg=0;
+    m.px=m.x; m.py=m.y; m.pdug=m.dug; m.pt=0;
+    if(m.noProg>8){
+      m.noProg=0; speak(m,'stuck'); mlog(m,'<span style="color:#f0b429">gave up — wedged in the rock</span>');
+      m.state='idle'; m.queue=[]; m.target=null; m.detour=0; m.vy=-320;
+    }
+  }
+  // stuck detection
+  if(m.state==='work'){
+    m.stuck += (Math.abs(m.vx)<6 && !m.onGround)?dt:0;
+    if(m.stuck>4){ m.stuck=0; speak(m,'stuck'); m.vy=-330; }
+  } else m.stuck=0;
+  // contact damage
+  for(const e of enemies){
+    if(m.hurt>0) break;
+    if(m.x<e.x+e.w&&m.x+m.w>e.x&&m.y<e.y+e.h&&m.y+m.h>e.y){
+      m.hp-=e.d.dmg; m.hurt=1.2; m.vx=(cxOf(m)<cxOf(e)?-1:1)*160; m.vy=-150;
+      floaters.push({x:cxOf(m),y:m.y-4,txt:'-'+e.d.dmg,life:.6,c:'#ef6461'});
+      if(m.hp<=0){ m.hp=0; m.downed=14; m.state='down'; m.queue=[]; m.target=null;
+        mlog(m,'<span style="color:#ef6461">is down — walk over to pick them up</span>'); }
+    }
+  }
+}
+/* ── crew movement ──────────────────────────────────────────────────
+   Dijkstra over the tile grid where rock is passable at a price: air costs 1,
+   a diggable tile costs 2 + hardness*3, anything their pick can't bite is a
+   wall. So a route through stone is chosen only when it genuinely beats
+   walking around — which is exactly how a miner thinks — and the crew can
+   never wedge themselves grinding at a tile they'll never break.        */
+const PF_INF=1e9;
+function pfCanMine(t,power){ const T=TILE[t]; return t!==AIR && T.hard<99 && t!==PLANK && power>=T.hard; }
+function findPath(sx,sy,gx,gy,power){
+  const R=30;
+  const x0=Math.max(1,Math.min(sx,gx)-R), x1=Math.min(W-2,Math.max(sx,gx)+R);
+  const y0=Math.max(1,Math.min(sy,gy)-R), y1=Math.min(HH-2,Math.max(sy,gy)+R);
+  if(gx<x0||gx>x1||gy<y0||gy>y1||sx<x0||sx>x1||sy<y0||sy>y1) return null;
+  const w=x1-x0+1, h=y1-y0+1, n=w*h;
+  const dist=new Int32Array(n).fill(PF_INF), prev=new Int32Array(n).fill(-1);
+  const li=(x,y)=>(y-y0)*w+(x-x0);
+  const buckets=[];
+  const push=(c,i)=>{ (buckets[c]||(buckets[c]=[])).push(i); };
+  const s=li(sx,sy), gi=li(gx,gy);
+  dist[s]=0; push(0,s);
+  let cur=0, found=false, bestI=s, bestH=1e9;
+  const CAP=2600;
+  while(cur<=CAP){
+    const b=buckets[cur];
+    if(!b||!b.length){ cur++; continue; }
+    const i=b.pop();
+    if(dist[i]!==cur) continue;
+    if(i===gi){ found=true; break; }
+    const x=x0+(i%w), y=y0+((i/w)|0);
+    // remember the closest cell we can actually stand in, so an unreachable
+    // goal still yields useful progress instead of a shrug
+    const hcost=Math.abs(x-gx)*2+Math.abs(y-gy)*2+cur*0.05;
+    if(hcost<bestH && !TILE[tiles[idx(x,y)]].solid){ bestH=hcost; bestI=i; }
+    for(let k=0;k<4;k++){
+      const nx=x+(k===0?1:k===1?-1:0), ny=y+(k===2?1:k===3?-1:0);
+      if(nx<x0||nx>x1||ny<y0||ny>y1) continue;
+      const t=tiles[idx(nx,ny)];
+      let c;
+      if(!TILE[t].solid){
+        // they climb by gripping a wall, so rising through open air is not a
+        // move they can actually make — the router has to know that or it
+        // hands them a route that leaves them bobbing in a cave forever
+        if(ny<y && !(solidAt(nx-1,ny)||solidAt(nx+1,ny)||solidAt(x,y+1)||solidAt(x,y+2))) continue;
+        c = (solidAt(nx-1,ny)||solidAt(nx+1,ny)||solidAt(nx,ny+1)) ? 1 : 3;
+      }
+      else if(pfCanMine(t,power)) c = 2 + TILE[t].hard*3;
+      else continue;
+      if(ny<y) c += 1;
+      const j=li(nx,ny), nd=cur+c;
+      if(nd<dist[j]){ dist[j]=nd; prev[j]=i; push(nd,j); }
+    }
+  }
+  const end = found ? gi : bestI;
+  if(end===s || dist[end]>=PF_INF) return null;
+  const out=[]; let i=end;
+  while(i>=0){ out.push([x0+(i%w), y0+((i/w)|0)]); i=prev[i]; }
+  return out.reverse();
+}
+
+function digWalk(m,tx,ty,dt,spd){
+  const rate=m.power*1.05*dt*1.6;
+  const mx=tcx(m), my=tcy(m);
+  m.pathT=(m.pathT||0)-dt;
+  const moved = !m.pathGoal || Math.abs(m.pathGoal[0]-tx)>1 || Math.abs(m.pathGoal[1]-ty)>1;
+  if(moved || m.pathT<=0 || !m.path){
+    m.path=findPath(mx,my,tx,ty,m.power);
+    m.pathI=1; m.pathT=1.0; m.pathGoal=[tx,ty];
+    if(!m.path && !m.saidHard){ m.saidHard=true; speak(m,'ok','I cannot get to that from here.'); }
+  }
+  if(!m.path||m.path.length<2){
+    // no route — shuffle toward it so they at least look like they are trying
+    const dir=Math.sign(tx*TS+8-cxOf(m))||1; m.vx=dir*spd*0.5; m.face=dir;
+    if(m.onGround&&m.blocked) m.vy=-300;
+    return;
+  }
+  // snap the cursor to wherever we actually are along the route (their body
+  // covers two rows, so match either)
+  const hRow=Math.floor(m.y/TS);
+  for(let k=Math.min(m.path.length-1,m.pathI+5);k>=Math.max(0,m.pathI-2);k--){
+    if(m.path[k][0]===mx&&(m.path[k][1]===my||m.path[k][1]===hRow)){ m.pathI=k+1; break; }
+  }
+  m.pathI=clamp(m.pathI,1,m.path.length-1);
+  const [wx,wy]=m.path[m.pathI];
+  const cx=cxOf(m), cy=cyOf(m);
+  const ddx=(wx*TS+8)-cx, ddy=(wy*TS+8)-cy;
+
+  if(solidAt(wx,wy)){
+    if(Math.hypot(ddx,ddy)<TS*2.0){
+      if(damageTile(wx,wy,rate,m.power,m)==='hard'){ m.path=null; m.pathT=0; }
+    }
+    m.vx*=0.5;
+    if(Math.abs(ddx)>4){ m.vx=Math.sign(ddx)*spd*0.5; m.face=Math.sign(ddx); }
+  } else {
+    if(Math.abs(ddx)>3){
+      const dir=Math.sign(ddx); m.vx=dir*spd; m.face=dir;
+      // the waypoint may be clear while the tile at knee height is not —
+      // hop it if there's headroom, otherwise take the pick to it
+      const bx0=Math.floor(m.x/TS), bx1=Math.floor((m.x+m.w-1)/TS);
+      const by0=Math.floor(m.y/TS), by1=Math.floor((m.y+m.h-1)/TS);
+      const fx=dir>0?bx1+1:bx0-1;
+      let br=-1; for(let y=by0;y<=by1;y++) if(solidAt(fx,y)){ br=y; break; }
+      if(br>=0){
+        const headroom=!solidAt(bx0,by0-1)&&!solidAt(bx1,by0-1)&&!solidAt(fx,by0-1)&&!solidAt(fx,by0);
+        if(m.onGround&&headroom) m.vy=-300;
+        else if(damageTile(fx,br,rate,m.power,m)==='hard'){ m.path=null; m.pathT=0; }
+      }
+    }
+    else m.vx=clamp(ddx*7,-spd,spd);
+    if(m.onGround && m.blocked) m.vy=-300;
+  }
+  // only climb once roughly lined up, or they hover instead of walking
+  if(ddy<-11 && Math.abs(ddx)<TS*0.9 && !solidAt(wx,wy)){
+    // the waypoint can be clear while the tile above their HEAD is not — their
+    // body is taller than the cell the router thinks about, so clear it too
+    const hx0=Math.floor(m.x/TS), hx1=Math.floor((m.x+m.w-1)/TS), hy=Math.floor(m.y/TS)-1;
+    for(let x=hx0;x<=hx1;x++) if(solidAt(x,hy)){
+      if(damageTile(x,hy,rate,m.power,m)==='hard'){ m.path=null; m.pathT=0; }
+    }
+    const grip = solidAt(mx-1,my)||solidAt(mx+1,my)||solidAt(mx-1,my-1)||solidAt(mx+1,my-1);
+    if(grip){ m.vy=Math.min(m.vy,-74); m.airT=0; }
+    else if(m.onGround){ m.vy=-330; m.airT=0; }
+    else {
+      // nothing to hold and nothing underfoot: this route is a lie, get a new one
+      m.airT=(m.airT||0)+dt;
+      if(m.airT>0.5){ m.airT=0; m.path=null; m.pathT=0; }
+    }
+  } else m.airT=0;
+}
+
+
+/* ─── enemy update ─────────────────────────────────────────────── */
+function enemyUpdate(e,dt){
+  e.hurt=Math.max(0,e.hurt-dt); e.cd=Math.max(0,e.cd-dt);
+  let tgt=player, td=dist(e,player);
+  for(const m of minions){ if(m.downed>0) continue; const d=dist(e,m); if(d<td){td=d;tgt=m;} }
+  const dir=cxOf(tgt)>cxOf(e)?1:-1; e.face=dir;
+  if(td<24*TS && player.dead<=0){
+    if(e.d.hop){
+      if(e.onGround && e.cd<=0){ e.vx=dir*e.d.spd*1.9; e.vy=-260; e.cd=rr(.6,1.1); }
+      else if(e.onGround) e.vx*=0.8;
+    } else {
+      e.vx=dir*e.d.spd;
+      if(e.onGround&&e.blocked) e.vy=-300;
+    }
+  } else e.vx*=0.9;
+  e.blocked=0; moveEnt(e,dt); e.anim+=dt*6;
+  // hurt player
+  if(player.x<e.x+e.w&&player.x+player.w>e.x&&player.y<e.y+e.h&&player.y+player.h>e.y) hurtPlayer(e.d.dmg);
+}
+
+/* ─── 9. render ────────────────────────────────────────────────── */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let VW=0,VH=0, cam={x:0,y:0}, shake=0;
+const lightCv=document.createElement('canvas'), lctx=lightCv.getContext('2d');
+function resize(){
+  VW=Math.floor(window.innerWidth/SCALE); VH=Math.floor(window.innerHeight/SCALE);
+  cv.width=VW; cv.height=VH; ctx.imageSmoothingEnabled=false;
+}
+window.addEventListener('resize',resize);
+
+function drawSpr(c,x,y,face){
+  ctx.drawImage(face<0?c.L:c.C, Math.round(x), Math.round(y));
+}
+function render(dt){
+  // camera
+  const tx=cxOf(player)-VW/2, ty=cyOf(player)-VH/2;
+  cam.x+=(tx-cam.x)*Math.min(1,dt*7); cam.y+=(ty-cam.y)*Math.min(1,dt*7);
+  cam.x=clamp(cam.x,0,W*TS-VW); cam.y=clamp(cam.y,0,HH*TS-VH);
+  let ox=cam.x, oy=cam.y;
+  if(shake>0){ ox+=rr(-shake,shake); oy+=rr(-shake,shake); shake=Math.max(0,shake-dt*22); }
+
+  // sky
+  const night=clamp((10-skyLevel)/8,0,1);
+  const g=ctx.createLinearGradient(0,0,0,VH);
+  const topc = night>.5? '#0b1020' : '#2f6ea8';
+  const botc = night>.5? '#141a2c' : '#8fc0da';
+  g.addColorStop(0,topc); g.addColorStop(1,botc);
+  ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+  if(night>.25){
+    ctx.fillStyle='rgba(255,255,255,'+(night*.7)+')';
+    for(let i=0;i<70;i++){
+      const sx=(rnd2(i,3,77)*VW)|0, sy=(rnd2(i,9,31)*VH*0.6)|0;
+      ctx.fillRect(sx,sy,1,1);
+    }
+  }
+  // sun / moon
+  const ang=dayT*Math.PI*2 - Math.PI/2;
+  const sunx=VW/2+Math.cos(ang)*VW*0.42, suny=VH*0.52+Math.sin(ang)*VH*0.55;
+  ctx.fillStyle = night>.5?'#dfe6f5':'#ffe9a8';
+  ctx.fillRect(sunx-7,suny-7,14,14); ctx.fillRect(sunx-9,suny-5,18,10); ctx.fillRect(sunx-5,suny-9,10,18);
+
+  ctx.save(); ctx.translate(-Math.round(ox),-Math.round(oy));
+
+  const t0x=Math.max(0,Math.floor(ox/TS)), t1x=Math.min(W-1,Math.ceil((ox+VW)/TS));
+  const t0y=Math.max(0,Math.floor(oy/TS)), t1y=Math.min(HH-1,Math.ceil((oy+VH)/TS));
+  // tiles + backdrop
+  for(let y=t0y;y<=t1y;y++){
+    for(let x=t0x;x<=t1x;x++){
+      const t=tiles[idx(x,y)];
+      const v=((x*7+y*13)%ATL_V);
+      if(t===AIR){
+        if(y>surf[x]){
+          const bi = (y<surf[x]+6)?0:1;
+          ctx.drawImage(atlas, v*TS,(TILE.length+bi)*TS,TS,TS, x*TS,y*TS,TS,TS);
+        }
+        continue;
+      }
+      if(t===TORCH){
+        ctx.fillStyle='#6b4a2f'; ctx.fillRect(x*TS+7,y*TS+6,2,9);
+        const f=(Math.sin(tGlobal*9+x)*0.5+0.5);
+        ctx.fillStyle='#f0b429'; ctx.fillRect(x*TS+6,y*TS+2+f,4,5);
+        ctx.fillStyle='#ffe58a'; ctx.fillRect(x*TS+7,y*TS+3+f,2,3);
+        continue;
+      }
+      ctx.drawImage(atlas, v*TS,t*TS,TS,TS, x*TS,y*TS,TS,TS);
+      // mining cracks
+      const p=progMap.get(idx(x,y));
+      if(p){
+        const f=clamp(p/(TILE[t].hard*1.15),0,1);
+        ctx.fillStyle='rgba(0,0,0,'+(f*.55)+')';
+        ctx.fillRect(x*TS+2,y*TS+7,12,2); ctx.fillRect(x*TS+7,y*TS+2,2,12);
+        if(f>.5){ctx.fillRect(x*TS+3,y*TS+3,3,3);ctx.fillRect(x*TS+10,y*TS+10,3,3);}
+      }
+    }
+  }
+  // camp flag
+  ctx.fillStyle='#6b4a2f'; ctx.fillRect(CAMPX*TS+7,(CAMPY-4)*TS+4,2,4*TS-4);
+  ctx.fillStyle='#f0b429'; ctx.fillRect(CAMPX*TS+9,(CAMPY-4)*TS+5,11,8);
+  ctx.fillStyle='#c8912a'; ctx.fillRect(CAMPX*TS+9,(CAMPY-4)*TS+9,11,4);
+
+  // order pings
+  for(const p of pings){
+    const f=1-p.t/0.7, r=3+f*11;
+    ctx.strokeStyle='rgba(167,139,250,'+(1-f)+')'; ctx.lineWidth=1;
+    ctx.strokeRect(p.x*TS+8-r, p.y*TS+8-r, r*2, r*2);
+  }
+  // items
+  for(const it of items){
+    const c=ORECOL[it.type]||'#888';
+    const bob=Math.round(Math.sin(tGlobal*4+it.x)*0.8);
+    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(it.x-1,it.y-1+bob,8,8);
+    ctx.fillStyle=c; ctx.fillRect(it.x,it.y+bob,6,6);
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(it.x,it.y+bob,3,2);
+  }
+  // enemies
+  for(const e of enemies){
+    const s=SPR[e.d.spr];
+    const bob = e.d.hop? (e.onGround?0:-1):Math.round(Math.sin(e.anim)*1);
+    ctx.drawImage(e.face<0?flipCache(s):s, Math.round(e.x), Math.round(e.y+bob));
+    if(e.hurt>0){
+      ctx.save(); ctx.globalAlpha=.8;
+      ctx.drawImage(whiteCache(e.face<0?flipCache(s):s), Math.round(e.x), Math.round(e.y+bob));
+      ctx.restore();
+    }
+    if(e.hp<e.maxhp){
+      ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(e.x,e.y-4,e.w,2);
+      ctx.fillStyle='#ef6461'; ctx.fillRect(e.x,e.y-4,e.w*(e.hp/e.maxhp),2);
+    }
+  }
+  // minions
+  for(const m of minions){
+    const down=m.downed>0;
+    ctx.save();
+    if(down){ ctx.globalAlpha=.55; ctx.translate(m.x+m.w/2,m.y+m.h/2); ctx.rotate(Math.PI/2);
+      ctx.drawImage(m.face<0?m.sprL:m.spr,-m.w/2,-m.h/2); ctx.restore(); }
+    else{
+      ctx.restore();
+      const bob=(Math.abs(m.vx)>4)?Math.round(Math.sin(m.anim)*1):0;
+      if(m.hurt>0&&Math.floor(m.hurt*20)%2) ctx.globalAlpha=.4;
+      ctx.drawImage(m.face<0?m.sprL:m.spr, Math.round(m.x), Math.round(m.y+bob));
+      ctx.globalAlpha=1;
+      if(m.carry>0){ ctx.fillStyle='#c8703c'; ctx.fillRect(m.x+m.w/2-3,m.y-4,6,4);
+        ctx.fillStyle='rgba(255,255,255,.4)'; ctx.fillRect(m.x+m.w/2-3,m.y-4,2,1); }
+    }
+    // selection ring
+    if(minions[sel]===m){
+      ctx.strokeStyle='rgba(240,180,41,.85)'; ctx.lineWidth=1;
+      ctx.strokeRect(Math.round(m.x)-2.5,Math.round(m.y)-2.5,m.w+5,m.h+5);
+      ctx.fillStyle='#f0b429';
+      ctx.fillRect(Math.round(m.x)+m.w/2-2, Math.round(m.y)-8, 4,3);
+    }
+    // target line
+    if(m.target && minions[sel]===m){
+      ctx.strokeStyle='rgba(167,139,250,.35)'; ctx.setLineDash([2,3]);
+      ctx.beginPath(); ctx.moveTo(cxOf(m),cyOf(m)); ctx.lineTo(m.target[0]*TS+8,m.target[1]*TS+8); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  // queue markers for selected
+  const sm=minions[sel];
+  if(sm && sm.queue.length){
+    ctx.strokeStyle='rgba(167,139,250,.55)'; ctx.lineWidth=1;
+    for(const [x,y] of sm.queue.slice(0,70)) ctx.strokeRect(x*TS+.5,y*TS+.5,TS-1,TS-1);
+  }
+  // player
+  if(player.dead<=0){
+    const bob=(Math.abs(player.vx)>4&&player.onGround)?Math.round(Math.sin(player.anim)*1):0;
+    if(player.hurt>0&&Math.floor(player.hurt*20)%2) ctx.globalAlpha=.4;
+    drawSpr({C:SPR.playerC,L:SPR.playerL}, player.x, player.y+bob, player.face);
+    ctx.globalAlpha=1;
+    // swing arc
+    if(player.swing>0){
+      const f=1-player.swing/0.22;
+      ctx.save(); ctx.translate(cxOf(player),cyOf(player)); ctx.scale(player.face,1);
+      ctx.strokeStyle='rgba(255,255,255,'+(0.85*(1-f))+')'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(4,0,15,-1.1+f*2.0,-0.5+f*2.0); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // particles
+  for(const p of parts){ ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,p.s,p.s); }
+  // cursor highlight
+  if(mouse.tx>=0){
+    const T=TOOLS[player.tool];
+    const d=Math.hypot(mouse.tx*TS+8-cxOf(player), mouse.ty*TS+8-cyOf(player))/TS;
+    ctx.strokeStyle = d<=T.reach ? 'rgba(255,255,255,.55)':'rgba(255,80,80,.35)';
+    ctx.lineWidth=1; ctx.strokeRect(mouse.tx*TS+.5,mouse.ty*TS+.5,TS-1,TS-1);
+  }
+  ctx.restore();
+
+  /* lighting overlay */
+  const lw=(t1x-t0x+2), lh=(t1y-t0y+2);
+  if(lightCv.width!==lw||lightCv.height!==lh){ lightCv.width=lw; lightCv.height=lh; }
+  const img=lctx.createImageData(lw,lh);
+  for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){
+    const gx=t0x+x-1, gy=t0y+y-1;
+    let l = inb(gx,gy)? light[idx(gx,gy)] : (gy<0?skyLevel:0);
+    const a=(1-l/15);
+    const i=(y*lw+x)*4;
+    img.data[i]=2; img.data[i+1]=3; img.data[i+2]=8; img.data[i+3]=Math.min(238,a*255);
+  }
+  lctx.putImageData(img,0,0);
+  ctx.save(); ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(lightCv, 0,0,lw,lh,
+    Math.round((t0x-1)*TS-ox), Math.round((t0y-1)*TS-oy), lw*TS, lh*TS);
+  ctx.restore(); ctx.imageSmoothingEnabled=false;
+
+  /* bubbles + floaters (above light) */
+  ctx.save(); ctx.translate(-Math.round(ox),-Math.round(oy));
+  ctx.font='7px monospace'; ctx.textAlign='center';
+  // always-on name tags
+  minions.forEach((m,i)=>{
+    if(m.bubble) return;
+    ctx.globalAlpha = minions[sel]===m?0.95:0.45;
+    ctx.fillStyle=TRAITS[m.trait].col;
+    ctx.fillText(m.name, cxOf(m), m.y-4-(i%2)*8);
+    ctx.globalAlpha=1;
+  });
+  // speech bubbles, stacked so a huddled crew stays readable
+  const placedB=[];
+  for(const m of minions){
+    if(!m.bubble) continue;
+    const txt=m.bubble, maxw=92;
+    const words=txt.split(' '); const lines=[]; let cur='';
+    for(const wd of words){
+      const t2=cur?cur+' '+wd:wd;
+      if(ctx.measureText(t2).width>maxw){ lines.push(cur); cur=wd; } else cur=t2;
+    }
+    if(cur) lines.push(cur);
+    const bw=Math.max(...lines.map(l=>ctx.measureText(l).width))+8;
+    const bh=lines.length*8+7+(m.confused?11:0);
+    const bx=cxOf(m)-bw/2;
+    let by=m.y-bh-11, guard=0;
+    while(guard++<8 && placedB.some(r=> bx<r.x+r.w+3 && bx+bw+3>r.x && by<r.y+r.h+3 && by+bh+3>r.y)) by-=bh+5;
+    placedB.push({x:bx,y:by,w:bw,h:bh});
+    // leader line down to the speaker
+    ctx.strokeStyle='rgba(140,150,175,.45)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(Math.round(cxOf(m))+.5, by+bh); ctx.lineTo(Math.round(cxOf(m))+.5, m.y-3); ctx.stroke();
+    ctx.fillStyle='rgba(12,14,20,.95)'; ctx.fillRect(bx,by,bw,bh);
+    ctx.strokeStyle=m.confused?'#ef6461':TRAITS[m.trait].col; ctx.lineWidth=1;
+    ctx.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+    ctx.fillStyle='#dfe3ec';
+    lines.forEach((l,i)=>ctx.fillText(l, cxOf(m), by+9+i*8));
+    if(m.confused){
+      ctx.fillStyle='#ef6461'; ctx.fillText('? press R to rephrase', cxOf(m), by+bh-4);
+    }
+    ctx.fillStyle=TRAITS[m.trait].col; ctx.fillText(m.name, cxOf(m), by-2);
+  }
+  for(const f of floaters){
+    ctx.fillStyle=f.c; ctx.globalAlpha=clamp(f.life*2,0,1);
+    ctx.fillText(f.txt, f.x, f.y); ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+const _flipCache=new Map();
+function flipCache(c){ if(!_flipCache.has(c)) _flipCache.set(c,flipC(c)); return _flipCache.get(c); }
+const _whiteCache=new Map();
+function whiteCache(c){
+  if(_whiteCache.has(c)) return _whiteCache.get(c);
+  const o=document.createElement('canvas'); o.width=c.width; o.height=c.height;
+  const g=o.getContext('2d'); g.drawImage(c,0,0);
+  g.globalCompositeOperation='source-atop'; g.fillStyle='#ffffff'; g.fillRect(0,0,o.width,o.height);
+  _whiteCache.set(c,o); return o;
+}
+
+/* ─── audio: tiny synth, no assets ─────────────────────────────── */
+let AC=null;
+function beep(freq,dur,type,vol,slide){
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||'square'; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),AC.currentTime+dur);
+    g.gain.value=vol||0.05;
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const SFX={
+  tick:()=>beep(rr(180,240),0.03,'square',0.018),
+  brk:()=>beep(rr(120,160),0.10,'triangle',0.06,60),
+  ore:()=>{beep(660,0.07,'square',0.05); setTimeout(()=>beep(880,0.09,'square',0.045),60);},
+  order:()=>beep(520,0.06,'sine',0.05,700),
+  conf:()=>{beep(300,0.09,'sawtooth',0.04,180);},
+  hit:()=>beep(150,0.08,'sawtooth',0.05,70),
+  hurt:()=>beep(220,0.20,'sawtooth',0.07,90),
+  forge:()=>{[440,554,659].forEach((f,i)=>setTimeout(()=>beep(f,0.12,'triangle',0.06),i*80));},
+};
+
+/* ─── 10. input & UI ───────────────────────────────────────────── */
+const keys={}, mouse={x:0,y:0,tx:-1,ty:-1,down:false,rdown:false};
+addEventListener('keydown',e=>{
+  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab'].includes(e.code)) e.preventDefault();
+  keys[e.code]=true;
+  const k=e.key.toLowerCase();
+  if(k>='1'&&k<='6'){ const i=+k-1; if(TOOLS[i].unlocked) player.tool=i; buildTools(); }
+  if(k==='q'){ ordMode=(ordMode+1)%ORDERS.length; buildOrders(); }
+  if(k==='r'){ rephrase(); }
+  if(k==='h'){ toggleHelp(); }
+  if(e.code==='Tab'){ if(minions.length){ sel=(sel+1)%minions.length; buildRoster(); } }
+  if(k==='g'){ if(mouse.tx>=0) for(const m of minions) issueOrder(m,ordMode,mouse.tx,mouse.ty); }
+  if(k==='f') tryRecruit();
+  if(k==='c') tryForge(1);
+  if(k==='v') tryForge(2);
+  if(k==='b') tryUpgrade();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousemove',e=>{
+  const r=cv.getBoundingClientRect();
+  mouse.x=(e.clientX-r.left)/r.width*VW; mouse.y=(e.clientY-r.top)/r.height*VH;
+  mouse.tx=Math.floor((mouse.x+cam.x)/TS); mouse.ty=Math.floor((mouse.y+cam.y)/TS);
+  if(!inb(mouse.tx,mouse.ty)) mouse.tx=-1;
+});
+cv.addEventListener('mousedown',e=>{
+  if(e.button===0) mouse.down=true;
+  if(e.button===2){ mouse.rdown=true; giveOrder(); }
+});
+addEventListener('mouseup',e=>{ if(e.button===0) mouse.down=false; if(e.button===2) mouse.rdown=false; });
+// touch: left = move+mine
+cv.addEventListener('touchstart',e=>{
+  const t=e.touches[0], r=cv.getBoundingClientRect();
+  mouse.x=(t.clientX-r.left)/r.width*VW; mouse.y=(t.clientY-r.top)/r.height*VH;
+  mouse.tx=Math.floor((mouse.x+cam.x)/TS); mouse.ty=Math.floor((mouse.y+cam.y)/TS);
+  mouse.down=true; e.preventDefault();
+},{passive:false});
+cv.addEventListener('touchend',()=>mouse.down=false);
+
+function giveOrder(){
+  if(mouse.tx<0||!minions.length) return;
+  issueOrder(minions[sel],ordMode,mouse.tx,mouse.ty);
+}
+
+/* HUD builders */
+function buildTools(){
+  const el=document.getElementById('tools'); el.innerHTML='';
+  TOOLS.forEach((T,i)=>{
+    const d=document.createElement('div');
+    d.className='tool'+(player.tool===i?' on':'')+(T.unlocked?'':' locked');
+    d.innerHTML='<div class="k">'+(i+1)+'</div><div class="n">'+T.n.replace(' ','<br>')+'</div>';
+    d.title=T.desc;
+    d.onclick=()=>{ if(T.unlocked){ player.tool=i; buildTools(); } };
+    el.appendChild(d);
+  });
+}
+function buildOrders(){
+  const el=document.getElementById('orderrow'); el.innerHTML='';
+  ORDERS.forEach((o,i)=>{
+    const d=document.createElement('div'); d.className='ord'+(ordMode===i?' on':'');
+    d.innerHTML='<span class="k">'+o.k+'</span>'+o.label;
+    d.onclick=()=>{ordMode=i;buildOrders();};
+    el.appendChild(d);
+  });
+  document.getElementById('ordhint').textContent =
+    ORDERS[ordMode].hint + '  ·  right-click world  ·  [G] all crew  ·  [R] rephrase';
+}
+function buildRoster(){
+  const el=document.getElementById('roster'); el.innerHTML='';
+  minions.forEach((m,i)=>{
+    const T=TRAITS[m.trait];
+    const d=document.createElement('div');
+    d.className='mc'+(sel===i?' sel':'')+(m.downed>0?' down':'');
+    const st = m.downed>0?'DOWN — go pick them up'
+      : m.state==='work'? 'digging · '+m.queue.length+' left'
+      : m.state==='haul'? 'bringing you '+m.carry+' loads'
+      : m.state==='fight'?'FIGHTING'
+      : m.state==='flee'? 'running away'
+      : m.state==='wander'?'wandering off'
+      : m.state==='follow'?'following you'
+      : m.state==='guard'? 'guarding'
+      : 'idle';
+    d.innerHTML='<div class="top"><span class="nm">'+m.name+'</span>'+
+      '<span class="tr" style="color:'+T.col+'">'+T.label+'</span></div>'+
+      '<div class="st">'+st+'</div>'+
+      '<div class="bar"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></div>'+
+      '<div class="pw">pick '+m.power+' · '+['dirt','dirt+stone','+copper','+iron','+gold','+crystal'][clamp(m.power,0,5)]+
+      ' · trust '+m.trust+'</div>';
+    d.onclick=()=>{sel=i;buildRoster();};
+    el.appendChild(d);
+  });
+}
+function buildStock(){
+  const el=document.getElementById('stock'); el.innerHTML='';
+  for(const t of STOCKORDER){
+    const d=document.createElement('div'); d.className='chip'+(stock[t]?'':' zero');
+    d.innerHTML='<span class="sw" style="background:'+ORECOL[t]+'"></span>'+STOCKNAME[t]+' '+stock[t];
+    el.appendChild(d);
+  }
+}
+function buildVitals(){
+  const h=document.getElementById('hearts'); h.innerHTML='';
+  for(let i=0;i<5;i++){
+    const f=clamp(player.hp-i*2,0,2)/2;
+    const d=document.createElement('div'); d.className='hrt';
+    d.innerHTML='<i></i><b style="clip-path:polygon(50% 100%,0 45%,0 20%,25% 0,50% 18%,75% 0,100% 20%,100% 45%);width:'+(f*100)+'%"></b>';
+    h.appendChild(d);
+  }
+  const depth=Math.max(0,Math.round(tcy(player)-surf[clamp(tcx(player),0,W-1)]));
+  const hrs=Math.floor(dayT*24), mins=Math.floor((dayT*24%1)*60);
+  document.getElementById('meta').innerHTML=
+    'depth <span>'+depth+'m</span><br>time <span>'+String(hrs).padStart(2,'0')+':'+String(mins).padStart(2,'0')+'</span> '+
+    (skyLevel<9?'<span style="color:#a78bfa">night</span>':'<span style="color:#f0b429">day</span>');
+}
+function canPay(cost){ for(const k in cost) if(stock[k]<cost[k]) return false; return true; }
+function pay(cost){ for(const k in cost) stock[k]-=cost[k]; buildStock(); }
+function nearCamp(){ return Math.abs(cxOf(player)-CAMPX*TS)<9*TS && Math.abs(cyOf(player)-CAMPY*TS)<7*TS; }
+function tryForge(i){
+  if(!nearCamp()) return;
+  const T=TOOLS[i];
+  if(T.unlocked) return;
+  if(!canPay(T.cost)){ log('<span style="color:#ef6461">not enough materials for the '+T.n+'</span>'); return; }
+  pay(T.cost); T.unlocked=true; player.tool=i; buildTools(); SFX.forge();
+  log('<span style="color:#5fd08a">forged the '+T.n+' — '+T.desc+'</span>','#5fd08a');
+}
+function tryUpgrade(){
+  if(!nearCamp()||!minions.length) return;
+  const m=minions[sel];
+  if(m.power>=5){ log('<span style="color:#8d94a8">'+m.name+' already has the best pick</span>'); return; }
+  const cost = m.power===2?{5:8}:{6:6};
+  if(!canPay(cost)){ log('<span style="color:#ef6461">need '+Object.entries(cost).map(([k,v])=>v+' '+STOCKNAME[k]).join(', ')+'</span>'); return; }
+  pay(cost); m.power = m.power===2?3:5;
+  mlog(m,'got a better pick — now bites '+(m.power===3?'iron':'gold and crystal'));
+  buildRoster();
+}
+function tryRecruit(){
+  if(!nearCamp()) return;
+  const next=ROSTER.find(r=>!minions.some(m=>m.name===r.name));
+  if(!next){ log('<span style="color:#8d94a8">everyone is already on the crew</span>'); return; }
+  if(stock[GOLD]<(next.cost||5)){ log('<span style="color:#ef6461">need '+(next.cost||5)+' gold to hire '+next.name+'</span>'); return; }
+  stock[GOLD]-=next.cost||5; buildStock();
+  const m=makeMinion(next); minions.push(m); buildRoster();
+  speak(m,'ok','Heard you were hiring.');
+  log('<b style="color:'+TRAITS[m.trait].col+'">'+m.name+'</b> joined the crew — <i>'+TRAITS[m.trait].blurb+'</i>',TRAITS[m.trait].col);
+}
+function updateCamp(){
+  const el=document.getElementById('camp');
+  if(!nearCamp()){ el.style.display='none'; return; }
+  el.style.display='block';
+  const next=ROSTER.find(r=>!minions.some(m=>m.name===r.name));
+  const rows=[];
+  if(next) rows.push(['[F]','hire '+next.name+' ('+TRAITS[next.trait].label+')', (next.cost||5)+' gold', stock[GOLD]>=(next.cost||5)]);
+  if(!TOOLS[1].unlocked) rows.push(['[C]','forge Iron Pick','12 copper', canPay(TOOLS[1].cost)]);
+  if(!TOOLS[2].unlocked) rows.push(['[V]','forge Auger Drill','10 iron', canPay(TOOLS[2].cost)]);
+  const m=minions[sel];
+  if(m&&m.power<5) rows.push(['[B]','upgrade '+m.name+"'s pick", m.power===2?'8 iron':'6 gold', canPay(m.power===2?{5:8}:{6:6})]);
+  el.innerHTML='<div class="lbl">camp</div>'+ (rows.length? rows.map(r=>
+    '<div class="row '+(r[3]?'ok':'no')+'"><span>'+r[0]+' '+r[1]+'</span><span class="c">'+r[2]+'</span></div>').join('')
+    : '<div class="row"><span>nothing left to build here</span></div>');
+}
+function toggleHelp(){
+  const h=document.getElementById('help');
+  h.style.display = h.style.display==='none'?'flex':'none';
+}
+document.getElementById('startbtn').onclick=()=>{ document.getElementById('help').style.display='none'; };
+
+/* ─── 11. main loop ────────────────────────────────────────────── */
+let dayT=0.30, tGlobal=0, last=performance.now(), uiT=0, prevNight=false, nightDug=0;
+function playerUpdate(dt){
+  player.hurt=Math.max(0,player.hurt-dt);
+  player.swing=Math.max(0,player.swing-dt);
+  if(player.dead>0){
+    player.dead-=dt;
+    if(player.dead<=0){ player.hp=player.maxhp; player.x=CAMPX*TS; player.y=(CAMPY-4)*TS; player.vy=0; }
+    return;
+  }
+  const L=keys['KeyA']||keys['ArrowLeft'], R=keys['KeyD']||keys['ArrowRight'];
+  const acc=1500, max=95;
+  if(L){ player.vx-=acc*dt; player.face=-1; }
+  if(R){ player.vx+=acc*dt; player.face=1; }
+  if(!L&&!R) player.vx*=Math.pow(0.0012,dt);
+  player.vx=clamp(player.vx,-max,max);
+  if((keys['KeyW']||keys['Space']||keys['ArrowUp'])&&player.onGround) player.vy=-330;
+  player.blocked=0; moveEnt(player,dt);
+  if(Math.abs(player.vx)>6) player.anim+=dt*10;
+
+  // tool use
+  if(mouse.down && mouse.tx>=0){
+    const T=TOOLS[player.tool];
+    const d=Math.hypot(mouse.tx*TS+8-cxOf(player), mouse.ty*TS+8-cyOf(player))/TS;
+    if(d<=T.reach){
+      if(T.kind==='mine'){
+        const r=damageTile(mouse.tx,mouse.ty, T.speed*dt*2.6, T.power, null);
+        if(r==='hard' && Math.random()<dt*3) floaters.push({x:mouse.tx*TS+8,y:mouse.ty*TS,txt:'too hard',life:.5,c:'#ef6461'});
+      } else if(T.kind==='place'){
+        if(!placeCD){
+          const t=getT(mouse.tx,mouse.ty);
+          const below=solidAt(mouse.tx,mouse.ty+1)||solidAt(mouse.tx-1,mouse.ty)||solidAt(mouse.tx+1,mouse.ty)||solidAt(mouse.tx,mouse.ty-1);
+          if(t===AIR&&below){
+            if(T.uses){ if(stock[T.uses]>0){ stock[T.uses]--; tiles[idx(mouse.tx,mouse.ty)]=T.place; lightDirty=true; buildStock(); placeCD=.12; } }
+            else { tiles[idx(mouse.tx,mouse.ty)]=T.place; lightDirty=true; placeCD=.16; }
+          }
+        }
+      } else if(T.kind==='melee'){
+        if(player.swing<=0){
+          player.swing=.22;
+          for(const e of [...enemies]){
+            const dx=cxOf(e)-cxOf(player), dy=cyOf(e)-cyOf(player);
+            if(Math.abs(dy)<18 && dx*player.face>-8 && Math.abs(dx)<32) hurtEnemy(e,T.dmg,player.face);
+          }
+          // also chop tiles a bit
+          const r=damageTile(mouse.tx,mouse.ty,.4,1,null);
+        }
+      }
+    }
+  }
+}
+let placeCD=0;
+
+function update(dt){
+  tGlobal+=dt;
+  dayT=(dayT+dt/210)%1;
+  let daylight = Math.sin((dayT-0.25)*Math.PI*2)*0.5+0.5; // 0 at midnight, 1 at noon
+  daylight = clamp((daylight-0.14)/0.30, 0, 1);           // long bright plateau, quick dawn/dusk
+  const newSky = Math.round(4+daylight*11);
+  if(newSky!==skyLevel){ skyLevel=newSky; lightDirty=true; }
+  const isNight=skyLevel<9;
+  if(isNight!==prevNight){
+    prevNight=isNight;
+    if(!isNight){
+      const total=minions.reduce((s,m)=>s+(m.dug||0),0);
+      log('<span style="color:#f0b429">— dawn —</span> the crew moved <b>'+total+'</b> blocks since you started','#f0b429');
+    } else log('<span style="color:#a78bfa">— nightfall —</span> things come out up top','#a78bfa');
+  }
+  placeCD=Math.max(0,placeCD-dt);
+
+  playerUpdate(dt);
+  for(const m of minions) minionUpdate(m,dt);
+  for(const e of [...enemies]) enemyUpdate(e,dt);
+
+  // items
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i]; it.life-=dt;
+    moveEnt(it,dt); it.vx*=Math.pow(0.02,dt);
+    // drift toward the player so a drop that fell down your own shaft isn't lost
+    const pd=Math.hypot(cxOf(it)-cxOf(player), cyOf(it)-cyOf(player));
+    if(pd<56 && pd>2 && player.dead<=0){
+      const a=Math.atan2(cyOf(player)-cyOf(it), cxOf(player)-cxOf(it));
+      const sp=110+(56-pd)*4.5;
+      it.vx=Math.cos(a)*sp; it.vy=Math.sin(a)*sp-GRAV*dt;
+    }
+    let taken=false;
+    if(pd<20 && player.dead<=0){
+      stock[it.type]=(stock[it.type]||0)+1; taken=true; buildStock();
+    } else {
+      for(const m of minions){
+        if(m.downed>0) continue;
+        if(Math.hypot(cxOf(it)-cxOf(m),cyOf(it)-cyOf(m))<13){
+          m.carry++; m.carried[it.type]=(m.carried[it.type]||0)+1; taken=true;
+          if(m.carry>=6&&m.state==='work') m.state='haul';
+          break;
+        }
+      }
+    }
+    if(taken||it.life<=0) items.splice(i,1);
+  }
+  // particles
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i]; p.life-=dt; p.vy+=800*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.life<=0) parts.splice(i,1);
+  }
+  for(let i=floaters.length-1;i>=0;i--){
+    const f=floaters[i]; f.life-=dt; f.y-=22*dt; if(f.life<=0) floaters.splice(i,1);
+  }
+  for(let i=pings.length-1;i>=0;i--){ pings[i].t-=dt; if(pings[i].t<=0) pings.splice(i,1); }
+  // spawns
+  spawnT-=dt; if(spawnT<=0){ spawnT=rr(1.4,3.0); trySpawn(); }
+  // despawn far
+  for(let i=enemies.length-1;i>=0;i--) if(dist(enemies[i],player)>44*TS) enemies.splice(i,1);
+  // light
+  lightTimer-=dt;
+  if(lightDirty&&lightTimer<=0){ calcLight(); lightDirty=false; lightTimer=0.09; }
+}
+
+function frame(now){
+  const dt=Math.min(0.033,(now-last)/1000); last=now;
+  update(dt);
+  render(dt);
+  uiT-=dt;
+  if(uiT<=0){ uiT=0.2; buildRoster(); buildVitals(); updateCamp(); }
+  requestAnimationFrame(frame);
+}
+
+/* boot */
+function boot(){
+  resize(); genWorld(); buildAtlas(); calcLight();
+  player.x=CAMPX*TS; player.y=(CAMPY-4)*TS;
+  for(const r of ROSTER.filter(r=>!r.cost)) minions.push(makeMinion(r));
+  buildTools(); buildOrders(); buildRoster(); buildStock(); buildVitals();
+  document.getElementById('tip').innerHTML=
+    'crew traits change how orders land:<br>'+
+    Object.entries(TRAITS).map(([k,v])=>'<span style="color:'+v.col+'">'+v.label+'</span> — '+v.blurb).join('<br>');
+  log('<span style="color:#f0b429">the crew is yours. dig down, find copper, point at it.</span>','#f0b429');
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>

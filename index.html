@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TERRASAND — a mining sandbox where you don't do the digging</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f1117'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%23f0b429'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%235fd08a'/%3E%3C/svg%3E">
+<meta name="description" content="A 2D pixel mining sandbox where you command a crew that interprets your orders — badly, sometimes. Playable prototype and design brief.">
+<meta property="og:title" content="TERRASAND">
+<meta property="og:description" content="A pixel mining sandbox where the fun lives in the gap between what you asked for and what actually happened.">
+<meta property="og:image" content="screenshot.png">
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --ink:#dfe3ec; --dim:#8c93a6; --line:#2a2f3f;
+    --amber:#f0b429; --green:#5fd08a; --red:#ef6461; --violet:#a78bfa; --blue:#7aa7d6;
+    --mono: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:56px 24px 90px}
+  h1{font-family:var(--mono);font-size:clamp(32px,7vw,52px);letter-spacing:6px;margin:0 0 10px;color:#fff}
+  .tag{font-family:var(--mono);color:var(--amber);font-size:13px;letter-spacing:1.6px;margin:0 0 26px}
+  .lede{font-size:19px;line-height:1.6;border-left:3px solid var(--amber);padding:2px 0 2px 18px;
+    margin:0 0 30px;color:#eef1f7;max-width:660px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 40px}
+  .btn{display:inline-block;text-decoration:none;font-family:var(--mono);font-size:13px;
+    letter-spacing:1.6px;padding:14px 30px;border-radius:4px;transition:.15s;border:1px solid var(--line)}
+  .btn.p{background:var(--amber);color:#11141d;font-weight:700;border-color:var(--amber)}
+  .btn.p:hover{background:#ffc94a}
+  .btn.s{color:var(--ink);background:var(--panel)}
+  .btn.s:hover{border-color:#4a5268;background:#1d2130}
+  .shot{width:100%;display:block;border:1px solid var(--line);border-radius:5px;margin:0 0 12px;
+    image-rendering:pixelated}
+  .cap{color:var(--dim);font-size:13px;margin:0 0 48px;font-family:var(--mono)}
+  h2{font-family:var(--mono);font-size:12px;letter-spacing:2.4px;text-transform:uppercase;
+    color:var(--amber);margin:48px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  p{margin:0 0 15px;max-width:680px}
+  .quotes{display:grid;gap:12px;margin:0 0 10px}
+  .q{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);
+    padding:14px 18px;border-radius:3px}
+  .q .who{font-family:var(--mono);font-size:11px;letter-spacing:1.6px;margin-bottom:5px}
+  .q .said{font-family:var(--mono);font-size:14px;color:#eef1f7;line-height:1.5}
+  .q .note{color:var(--dim);font-size:13px;margin-top:7px}
+  .q.a{border-left-color:var(--blue)} .q.a .who{color:var(--blue)}
+  .q.b{border-left-color:var(--green)} .q.b .who{color:var(--green)}
+  .q.c{border-left-color:var(--red)} .q.c .who{color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:14px;max-width:680px}
+  td{padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{font-family:var(--mono);color:var(--amber);width:140px;white-space:nowrap;font-size:13px}
+  ul{max-width:680px;padding-left:20px} li{margin-bottom:8px}
+  footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
+  footer a{color:var(--dim)}
+  a{color:var(--amber)}
+  code{font-family:var(--mono);font-size:.88em;background:#1d2130;padding:1px 6px;border-radius:2px;color:#e6c07b}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>TERRASAND</h1>
+  <p class="tag">prototype 0.1 · a mining sandbox where you don't do the digging</p>
+
+  <p class="lede">In Terraria the fun is in your hands: you swing, you dig, you build. Hand that to
+  a crew and you become a spectator — so the fun has to move somewhere else. It moves into
+  <strong>the gap between what you asked for and what actually happened.</strong></p>
+
+  <div class="cta">
+    <a class="btn p" href="play/">▶ &nbsp;PLAY IT</a>
+    <a class="btn s" href="brief/">READ THE DESIGN BRIEF</a>
+  </div>
+
+  <img class="shot" src="screenshot.png" alt="Three crew members underground, each answering the same order differently in speech bubbles">
+  <p class="cap">Mira and Tobin were given the identical order on the identical seam.</p>
+
+  <h2>Same order, three answers</h2>
+  <p>Every crew member has a <strong>trait</strong> that changes how they hear an order — and they
+  tell you what they think you meant <em>before</em> they act. Point all three at one copper seam
+  and press <code>2</code> for the SEAM order:</p>
+
+  <div class="quotes">
+    <div class="q a">
+      <div class="who">MIRA — LITERAL</div>
+      <div class="said">"You pointed at one rock. So: one rock."</div>
+      <div class="note">She is not wrong. You did point at one rock.</div>
+    </div>
+    <div class="q b">
+      <div class="who">TOBIN — CURIOUS</div>
+      <div class="said">"The whole copper seam. On it — though I want to see what is past it."</div>
+      <div class="note">He'll finish the job, then vanish down a tunnel you didn't ask for.</div>
+    </div>
+    <div class="q c">
+      <div class="who">KELL — BRAVE</div>
+      <div class="said">"MINE. Stay behind me."</div>
+      <div class="note">Something hostile walked past. The order can wait.</div>
+    </div>
+  </div>
+
+  <p style="margin-top:16px">When the bubble comes up red, they've misheard you. Press <code>R</code>
+  to rephrase — it fixes that order <em>and</em> permanently raises that crew member's clarity and
+  trust. They genuinely get better at understanding you over a session, which is the whole point.</p>
+
+  <h2>Controls</h2>
+  <table>
+    <tr><td>A / D</td><td>walk &nbsp;·&nbsp; <b>W</b> or <b>Space</b> to jump</td></tr>
+    <tr><td>Left click</td><td>use tool — mine, swing, place</td></tr>
+    <tr><td>Right click</td><td>give the selected crew member the current order</td></tr>
+    <tr><td>1 – 6</td><td>switch tool &nbsp;·&nbsp; <b>Q</b> cycles order type &nbsp;·&nbsp; <b>Tab</b> cycles crew</td></tr>
+    <tr><td>G</td><td>give that order to everyone at once</td></tr>
+    <tr><td>R</td><td>rephrase a misunderstood order</td></tr>
+  </table>
+
+  <h2>Three rules worth knowing</h2>
+  <ul>
+    <li><strong>The crew work near you.</strong> An order more than about 30 tiles away is refused
+      out loud. When their hands are full they walk over and hand you the ore — stay close and the
+      loop runs itself.</li>
+    <li><strong>They will not cut through planks.</strong> Build a room out of stone and they'll
+      tunnel straight through it; build it out of planks and they'll go around. That's the
+      protect-your-base primitive.</li>
+    <li><strong>A starting pick can't bite iron.</strong> Forge the Iron Pick at the camp flag for
+      12 copper, and upgrade a crew member's own pick there for 8 iron.</li>
+  </ul>
+
+  <h2>What it's made of</h2>
+  <p>One HTML file. No build step, no dependencies, no install — plain JavaScript on a canvas, about
+  1,300 lines. It runs on a laptop, a phone, or a school Chromebook from this URL. The whole thing is
+  in <a href="https://github.com/jhitchco/Terrasand">the repo</a> if you want to poke at it; the
+  interesting parts are <code>issueOrder()</code>, where an order passes through a trait and becomes
+  an action, and <code>VOICE</code>, which is every line of dialogue as plain data.</p>
+
+  <p>Not built yet, but designed: journals each crew member writes that you read the next morning,
+  per-minion fog of war, map knowledge inherited from the dead, and asymmetric co-op where one
+  player is the Hero and the other is the Foreman. Those are in
+  <a href="brief/">the design brief</a>.</p>
+
+  <footer>
+    Built as a father-and-son project. Everything here is a starting position, not a spec.<br>
+    <a href="https://github.com/jhitchco/Terrasand">github.com/jhitchco/Terrasand</a>
+  </footer>
+
+</div>
+</body>
+</html>
